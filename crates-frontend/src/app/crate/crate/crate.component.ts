@@ -154,7 +154,7 @@ export class CrateComponent implements OnInit, OnDestroy {
   // https://open.spotify.com/album/2TklWyQdmNHg7d2Xmam8G8?si=660e00a203414f19
   openAlbum(album: Album) {
     this.analytics.track({ type: 'album_play', crateId: this.crate?.id, albumId: album.id }, { immediate: true });
-    window.location.href = `https://open.spotify.com/album/${album.spotifyId}`;
+    window.open(`https://open.spotify.com/album/${album.spotifyId}`, '_blank', 'noopener,noreferrer');
   }
 
   removeAlbum($event: MouseEvent, album: Album) {

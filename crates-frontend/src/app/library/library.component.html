@@ -74,7 +74,9 @@
       </div>
       <div class="card-body px-0 py-2">
         <h6 class="card-title text-white mb-1 fw-bold album-title">{{ album.name }}</h6>
-        <p class="card-text text-white-50 small mb-0">{{ getArtistNames(album) }}</p>
+        <p class="card-text text-white-50 small mb-0">
+          {{ getArtistNames(album) }}<ng-container *ngIf="album.releaseDate"> · {{ album.releaseDate | date:'yyyy' }}</ng-container>
+        </p>
       </div>
     </div>
   </div>
@@ -95,7 +97,9 @@
     </div>
     <div class="flex-grow-1">
       <h6 class="list-album-title">{{ album.name }}</h6>
-      <p class="list-album-artist">{{ getArtistNames(album) }}</p>
+      <p class="list-album-artist">
+        {{ getArtistNames(album) }}<ng-container *ngIf="album.releaseDate"> · {{ album.releaseDate | date:'yyyy' }}</ng-container>
+      </p>
     </div>
     <div class="flex-shrink-0">
       <i class="bi-music-note-beamed text-primary opacity-75"></i>
