@@ -1,5 +1,6 @@
 package page.crates.spotify.client.api;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 import java.io.Serializable;
@@ -14,6 +15,7 @@ public class PlaylistTrack implements Serializable {
     private Boolean local;
     @JsonProperty("primary_color")
     private String primaryColor;
+    @JsonAlias("item")
     private Track track;
 
     public String getAddedAt() {

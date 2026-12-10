@@ -17,7 +17,7 @@ export class AuthGuard implements CanActivate {
     if (this.authService.isLoggedIn()) {
       return true;
     }
-    this.router.navigate(['/auth', 'login']);
-    return false;
+    sessionStorage.setItem('crates-login-return-url', state.url);
+    return this.router.createUrlTree(['/auth', 'login']);
   }
 }

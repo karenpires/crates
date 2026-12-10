@@ -25,7 +25,7 @@ const routes: Routes = [
   },
   {
     path: '',
-    redirectTo: 'crate/list',
+    redirectTo: 'library',
     pathMatch: 'full'
   },
   {

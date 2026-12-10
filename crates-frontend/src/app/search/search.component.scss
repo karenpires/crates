@@ -1,11 +1,11 @@
 .search-container {
   height: 100vh;
   overflow-y: auto;
-  background: var(--bs-dark);
+  background: var(--search-page-background, var(--page-background));
 }
 
 .search-header {
-  background: var(--bs-dark);
+  background: var(--search-page-background, var(--page-background));
   position: sticky;
   top: 0;
   z-index: 100;

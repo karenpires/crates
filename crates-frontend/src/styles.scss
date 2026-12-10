@@ -28,6 +28,8 @@
     --primary-hover: #171717;
     --primary-dark: #000000;
     --bg-black: #2b2d31;
+    --dark-page-background: #282c34;
+    --page-background: var(--dark-page-background);
     --bg-dark: #0f0f0f;
     --bg-darker: #050505;
     --bg-card: #161616;
@@ -49,10 +51,15 @@
     --transition-slow: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
+[data-bs-theme="light"] {
+    --page-background: var(--bg-black);
+    --search-page-background: var(--bs-dark);
+}
+
 /* Bootstrap theme overrides */
 :root, [data-bs-theme="dark"] {
     --bs-primary: var(--primary);
-    --bs-body-bg: var(--bg-black);
+    --bs-body-bg: var(--page-background);
     --bs-body-color: var(--text-white);
     --bs-dark: var(--bg-dark);
     --bs-secondary: var(--text-muted);
@@ -63,7 +70,7 @@ html, body {
   min-height: 100vh;
   height: auto;
   margin: 0;
-  background: var(--bg-black);
+  background: var(--page-background);
   color: var(--text-white) !important;
   font-family: var(--bs-body-font-family);
   font-weight: 400;

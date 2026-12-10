@@ -1,20 +1,9 @@
-// Library sync as a durable Workflow — replaces the fire-and-forget
-// `new Thread` in LibrarySyncServiceImpl. Same three passes:
-//   1. removals: /me/albums/contains in 20-id batches, archive missing
-//      (skipped on FIRST_SYNC)
-//   2. import: /me/albums pages (50/page — Java used 25), upsert catalog +
-//      library rows in one D1 batch per page; artists created shallow (no
-//      per-artist Spotify call)
-//   3. enrichment: batch GET /artists?ids= (50/call) for genres_fetched=0
-//      (Java fetched artists one call each, inline during import)
-// Each step is retried and resumable; failures mark the library
-// IMPORT_FAILED / UPDATE_FAILED as before.
-
 import { WorkflowEntrypoint, type WorkflowEvent, type WorkflowStep } from 'cloudflare:workers';
 import type { Env } from '../env';
 import { savedAlbumStatements } from '../lib/catalog';
 import { ARTIST_BATCH, enrichArtistGenres } from '../lib/genres';
 import {
+  LIBRARY_CONTAINS_LIMIT,
   spGetSavedAlbums,
   spLibraryContains,
   withUserToken,
@@ -31,23 +20,16 @@ const STEP_CONFIG = {
   timeout: '10 minutes',
 } as const;
 
-const CONTAINS_BATCH = 20; // Spotify max for /me/albums/contains
 const SAVED_PAGE_SIZE = 50; // Spotify max for /me/albums
 const PAGES_PER_STEP = 10;
 const REMOVALS_PER_STEP = 2000;
 const ARCHIVE_ID_CHUNK = 99;
-const ARTIST_BATCHES_PER_STEP = 20;
+const ARTIST_BATCHES_PER_STEP = 4;
 
 export class LibrarySyncWorkflow extends WorkflowEntrypoint<Env, LibrarySyncParams> {
   async run(event: WorkflowEvent<LibrarySyncParams>, step: WorkflowStep): Promise<void> {
     const { userId, firstSync } = event.payload;
     try {
-      if (!firstSync) {
-        let cursor = Number.MAX_SAFE_INTEGER;
-        for (let chunk = 0; cursor >= 0; chunk++) {
-          cursor = await step.do(`removals-${chunk}`, STEP_CONFIG, () => this.processRemovals(userId, cursor));
-        }
-      }
       for (let chunk = 0; ; chunk++) {
         const done = await step.do(`import-${chunk}`, STEP_CONFIG, () => this.importPages(userId, chunk));
         if (done) break;
@@ -56,8 +38,24 @@ export class LibrarySyncWorkflow extends WorkflowEntrypoint<Env, LibrarySyncPara
         const more = await step.do(`enrich-artists-${chunk}`, STEP_CONFIG, () => this.enrichArtists());
         if (!more) break;
       }
+      if (!firstSync) {
+        const removed: number[][] = [];
+        let cursor = Number.MAX_SAFE_INTEGER;
+        for (let chunk = 0; cursor >= 0; chunk++) {
+          const result = await step.do(`check-removals-${chunk}`, STEP_CONFIG,
+            () => this.findRemovals(userId, cursor));
+          removed.push(result.ids);
+          cursor = result.cursor;
+        }
+        for (const [chunk, ids] of removed.entries()) {
+          await step.do(`archive-removals-${chunk}`, STEP_CONFIG, () => this.archiveRemoved(ids));
+        }
+      }
       await step.do('finalize', STEP_CONFIG, async () => {
-        await this.setLibraryState(userId, firstSync ? 'IMPORTED' : 'UPDATED');
+        const now = Date.now();
+        await this.env.DB.prepare(
+          'UPDATE library SET state = ?, updated_at = ?, last_successful_sync_at = ? WHERE spotify_user_id = ?',
+        ).bind(firstSync ? 'IMPORTED' : 'UPDATED', now, now, userId).run();
       });
     } catch (e) {
       await step.do('mark-failed', async () => {
@@ -89,7 +87,7 @@ export class LibrarySyncWorkflow extends WorkflowEntrypoint<Env, LibrarySyncPara
    * Check one slice of existing library albums against Spotify; archive the
    * ones no longer saved. Returns the next id cursor, or -1 when finished.
    */
-  private async processRemovals(userId: number, cursor: number): Promise<number> {
+  private async findRemovals(userId: number, cursor: number): Promise<{ ids: number[]; cursor: number }> {
     const rows = await this.env.DB.prepare(
       `SELECT la.id, a.spotify_id FROM library_album la JOIN album a ON a.id = la.album_id
         WHERE la.state = 'ACTIVE' AND la.spotify_user_id = ? AND la.id < ?
@@ -98,36 +96,35 @@ export class LibrarySyncWorkflow extends WorkflowEntrypoint<Env, LibrarySyncPara
       .bind(userId, cursor, REMOVALS_PER_STEP)
       .all<{ id: number; spotify_id: string }>();
     const albums = rows.results ?? [];
-    if (albums.length === 0) return -1;
+    if (albums.length === 0) return { ids: [], cursor: -1 };
 
     const tokenRow = await this.userToken(userId);
     const toArchive: number[] = [];
     await withUserToken(this.env, tokenRow, async (token) => {
       toArchive.length = 0; // reset if retried after a mid-run refresh
-      for (let i = 0; i < albums.length; i += CONTAINS_BATCH) {
-        const batch = albums.slice(i, i + CONTAINS_BATCH);
+      for (let i = 0; i < albums.length; i += LIBRARY_CONTAINS_LIMIT) {
+        const batch = albums.slice(i, i + LIBRARY_CONTAINS_LIMIT);
         const results = await spLibraryContains(token, batch.map((a) => a.spotify_id));
         results.forEach((present, j) => {
           if (!present) toArchive.push(batch[j].id);
         });
       }
     });
-    if (toArchive.length > 0) {
-      const now = Date.now();
-      // D1 allows 100 bound parameters per statement (one goes to archived_at).
-      const stmts: D1PreparedStatement[] = [];
-      for (let i = 0; i < toArchive.length; i += ARCHIVE_ID_CHUNK) {
-        const ids = toArchive.slice(i, i + ARCHIVE_ID_CHUNK);
-        stmts.push(
-          this.env.DB.prepare(
-            `UPDATE library_album SET state = 'ARCHIVED', archived_at = ? WHERE id IN (${ids.map(() => '?').join(',')})`,
-          ).bind(now, ...ids),
-        );
-      }
-      await this.env.DB.batch(stmts);
-      console.log(JSON.stringify({ event: 'sync_removals', userId, archived: toArchive.length }));
+    return { ids: toArchive, cursor: albums.length < REMOVALS_PER_STEP ? -1 : albums[albums.length - 1].id };
+  }
+
+  private async archiveRemoved(ids: number[]): Promise<void> {
+    if (ids.length === 0) return;
+    const now = Date.now();
+    // D1 allows 100 bound parameters per statement, including archived_at.
+    const statements: D1PreparedStatement[] = [];
+    for (let i = 0; i < ids.length; i += ARCHIVE_ID_CHUNK) {
+      const batch = ids.slice(i, i + ARCHIVE_ID_CHUNK);
+      statements.push(this.env.DB.prepare(
+        `UPDATE library_album SET state = 'ARCHIVED', archived_at = ? WHERE id IN (${batch.map(() => '?').join(',')})`,
+      ).bind(now, ...batch));
     }
-    return albums.length < REMOVALS_PER_STEP ? -1 : albums[albums.length - 1].id;
+    await this.env.DB.batch(statements);
   }
 
   /** Import PAGES_PER_STEP pages of saved albums. Returns true when done. */
@@ -140,10 +137,6 @@ export class LibrarySyncWorkflow extends WorkflowEntrypoint<Env, LibrarySyncPara
         const page = await spGetSavedAlbums(token, offset, SAVED_PAGE_SIZE);
         if (page.items.length > 0) {
           await this.env.DB.batch(savedAlbumStatements(this.env.DB, userId, page.items, now));
-        }
-        if (chunk === 0 && i === 0) {
-          // Frontend shows partial results as soon as the first page lands.
-          await this.setLibraryState(userId, 'IMPORTING_AFTER_FIRST_PAGE');
         }
         if (offset + page.items.length >= page.total || page.items.length < SAVED_PAGE_SIZE) {
           return true;

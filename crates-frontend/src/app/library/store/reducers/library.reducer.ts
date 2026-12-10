@@ -132,12 +132,8 @@ const libraryReducer = createReducer(initialState,
       ...state,
       library: {
         ...state.library,
-        value: {
-          ...state.library.value,
-          state: LibraryStateEnum.Updating
-        },
         loading: true,
-        loaded: false,
+        error: undefined,
       }
     };
   }),
@@ -157,7 +153,7 @@ const libraryReducer = createReducer(initialState,
       library: {
         ...state.library,
         loading: false,
-        loaded: false,
+        value: state.library.value && { ...state.library.value, state: LibraryStateEnum.UpdateFailed },
         error: action.response.error
       }
     };
@@ -168,7 +164,7 @@ const libraryReducer = createReducer(initialState,
       library: {
         ...state.library,
         loading: true,
-        loaded: false,
+        error: undefined,
       }
     };
   }),

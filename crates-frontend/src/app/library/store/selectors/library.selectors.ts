@@ -27,3 +27,5 @@ export const selectSelectedAlbums = createSelector(selectAllAlbums, albums =>
 );
 export const selectSelectedAlbumCount = createSelector(selectSelectedAlbums, albums => albums.length);
 export const selectHasSelectedAlbums = createSelector(selectSelectedAlbumCount, count => count > 0);
+
+export const selectLibraryError = createSelector(selectLibraryState, state => state.library.error);

@@ -13,14 +13,14 @@ import page.crates.service.CurrentUserService;
 import page.crates.service.UserTokenService;
 import page.crates.spotify.client.api.Album;
 import page.crates.spotify.client.api.Artist;
-import page.crates.spotify.client.api.FollowRequest;
 import page.crates.spotify.client.api.LibraryAlbum;
 import page.crates.spotify.client.api.Playlist;
-import page.crates.spotify.client.api.PlaylistFollowRequest;
 import page.crates.spotify.client.api.Track;
 import page.crates.spotify.client.api.User;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -28,6 +28,9 @@ import java.util.stream.Collectors;
 @Component
 @Slf4j
 public class SpotifyImpl implements Spotify {
+    public static final int LIBRARY_BATCH_SIZE = 40;
+    private static final int SEARCH_BATCH_SIZE = 10;
+
     @Resource
     private SpotifyClientProvider spotifyClientProvider;
     @Resource
@@ -38,12 +41,12 @@ public class SpotifyImpl implements Spotify {
 
     @Override
     public void addAlbumsToLibrary(Context context, List<String> ids) {
-        doWithRetry(ctx -> getClient(ctx).addAlbumsToLibrary(ids), context);
+        saveToLibrary(context, "album", ids);
     }
 
     @Override
     public void addTracksToLibrary(Context context, List<String> ids) {
-        doWithRetry(ctx -> getClient(ctx).addTracksToLibrary(ids), context);
+        saveToLibrary(context, "track", ids);
     }
 
     public void doWithRetry(Consumer<Context> consumer, Context context) {
@@ -52,6 +55,7 @@ public class SpotifyImpl implements Spotify {
         } catch (FeignException e) {
             if (e.status() == HttpStatus.UNAUTHORIZED.value()) {
                 consumer.accept(refreshContext());
+                return;
             }
             throw e;
         }
@@ -70,17 +74,17 @@ public class SpotifyImpl implements Spotify {
 
     @Override
     public void followArtists(Context context, List<String> ids) {
-        doWithRetry(ctx -> getClient(ctx).followEntity("artist", new FollowRequest(ids)), context);
+        saveToLibrary(context, "artist", ids);
     }
 
     @Override
     public void followPlaylist(Context context, String id) {
-        doWithRetry(ctx -> getClient(ctx).followPlaylist(id, new PlaylistFollowRequest(true)), context);
+        saveToLibrary(context, "playlist", List.of(id));
     }
 
     @Override
     public void followUsers(Context context, List<String> ids) {
-        doWithRetry(ctx -> getClient(context).followEntity("user", new FollowRequest(ids)), context);
+        saveToLibrary(context, "user", ids);
     }
 
     @Override
@@ -153,9 +157,28 @@ public class SpotifyImpl implements Spotify {
 
     @Override
     public List<Boolean> libraryContainsAlbums(Context context, List<String> ids) {
-        return executeWithRetry((ctx) -> getClient(ctx)
-                        .libraryContainsAlbums(null == ids ? null : String.join(",", ids)),
-                context);
+        List<Boolean> results = new ArrayList<>(ids.size());
+        for (int start = 0; start < ids.size(); start += LIBRARY_BATCH_SIZE) {
+            List<String> batch = ids.subList(start, Math.min(start + LIBRARY_BATCH_SIZE, ids.size()));
+            List<Boolean> response = executeWithRetry(ctx -> getClient(ctx)
+                    .libraryContains(libraryUris("album", batch)), context);
+            if (response == null || response.size() != batch.size() || response.stream().anyMatch(Objects::isNull)) {
+                throw new IllegalStateException("Spotify returned an incomplete library membership response");
+            }
+            results.addAll(response);
+        }
+        return results;
+    }
+
+    private void saveToLibrary(Context context, String type, List<String> ids) {
+        for (int start = 0; start < ids.size(); start += LIBRARY_BATCH_SIZE) {
+            List<String> batch = ids.subList(start, Math.min(start + LIBRARY_BATCH_SIZE, ids.size()));
+            doWithRetry(ctx -> getClient(ctx).saveToLibrary(libraryUris(type, batch)), context);
+        }
+    }
+
+    private String libraryUris(String type, List<String> ids) {
+        return ids.stream().map(id -> "spotify:" + type + ":" + id).collect(Collectors.joining(","));
     }
 
     private Context refreshContext() {
@@ -167,11 +190,21 @@ public class SpotifyImpl implements Spotify {
     public Page<Album> searchAlbums(final Context context,
                                     final String query,
                                     final Pageable pageable) {
-        return executeWithRetry((ctx) -> {
-            final page.crates.spotify.client.api.Page<Album> albumPage = getClient(ctx)
-                    .search(query, "album", pageable.getPageSize() * pageable.getPageNumber(), pageable.getPageSize())
+        List<Album> albums = new ArrayList<>();
+        long total = 0;
+        int offset = Math.toIntExact(pageable.getOffset());
+        while (albums.size() < pageable.getPageSize() && offset <= 1000) {
+            int limit = Math.min(SEARCH_BATCH_SIZE, pageable.getPageSize() - albums.size());
+            int batchOffset = offset;
+            var page = executeWithRetry(ctx -> getClient(ctx).search(query, "album", batchOffset, limit), context)
                     .getAlbums();
-            return new PageImpl<>(albumPage.getItems(), pageable, albumPage.getTotal());
-        }, context);
+            albums.addAll(page.getItems());
+            total = Math.min(page.getTotal(), 1010);
+            offset += page.getItems().size();
+            if (page.getItems().size() < limit || offset >= total) {
+                break;
+            }
+        }
+        return new PageImpl<>(albums, pageable, total);
     }
 }

@@ -21,21 +21,6 @@ export const safeJson = (v: unknown): string => JSON.stringify(v ?? null).replac
 /** A JS string literal for embedding server values into inline scripts. */
 export const jsStr = (s: string): HtmlEscapedString => raw(safeJson(s));
 
-export const analyticsScripts = html`
-    <!-- Google tag (gtag.js) -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-R9FE82M5C1"></script>
-    <script>
-        window.dataLayer = window.dataLayer || [];
-        function gtag(){dataLayer.push(arguments);}
-        gtag('js', new Date());
-
-        gtag('config', 'G-R9FE82M5C1');
-    </script>
-
-    <!-- LogRocket -->
-    <script src="https://cdn.lgrckt-in.com/LogRocket.min.js" crossorigin="anonymous"></script>
-    <script>window.LogRocket && window.LogRocket.init('a2manf/crates-website');</script>`;
-
 export const stylesheets = html`
     <!-- Bootstrap CSS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
@@ -148,7 +133,6 @@ export const bottomScripts = html`
 export const baseLayout = (m: Meta, content: Html) => html`<!DOCTYPE html>
 <html lang="en" data-bs-theme="dark">
 <head>
-${analyticsScripts}
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 ${metaTags(m)}
@@ -172,7 +156,6 @@ ${bottomScripts}
 export const errorPage = (title: string, message: string) => html`<!DOCTYPE html>
 <html lang="en" data-bs-theme="dark">
 <head>
-${analyticsScripts}
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>${title} - Crates</title>
@@ -211,7 +194,6 @@ ${navbarSimple}
 export const legalLayout = (m: Meta, content: Html) => html`<!DOCTYPE html>
 <html lang="en" data-bs-theme="dark">
 <head>
-${analyticsScripts}
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 ${metaTags(m)}

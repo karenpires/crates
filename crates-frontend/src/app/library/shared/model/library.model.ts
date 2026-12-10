@@ -14,4 +14,14 @@ export class Library {
   state: LibraryState;
   createdAt: Date;
   updatedAt: Date;
+  lastSuccessfulSyncAt?: string;
+}
+
+export function isLibrarySyncActive(state: LibraryState): boolean {
+  return state === LibraryState.Importing ||
+    state === LibraryState.ImportingAfterFirstPage || state === LibraryState.Updating;
+}
+
+export function isLibrarySyncFailed(state: LibraryState): boolean {
+  return state === LibraryState.ImportFailed || state === LibraryState.UpdateFailed;
 }

@@ -10,6 +10,7 @@ export function createCatalog() {
   let nextId = 1;
   const corrections = new Map();
   const notes = new Map();
+  const library = { id: 1, state: 'UPDATED', createdAt: date, updatedAt: date, lastSuccessfulSyncAt: date };
 
   function geography(artist, editable) {
     const manual = corrections.get(artist.id);
@@ -73,7 +74,6 @@ export function createCatalog() {
       const publicCrates = list.filter(crate => crate.publicCrate && !profiles[crate.owner].privateProfile);
       const page = items => paginate(items, params);
       const cratePage = items => page(items.map(serialize));
-      const library = { id: 1, state: 'UPDATED', createdAt: date, updatedAt: date };
 
       switch (resource) {
         case 'artist-geography': {
@@ -147,7 +147,10 @@ export function createCatalog() {
           };
         }
         case 'library': {
-          if (id === 'sync') return null;
+          if (id === 'sync' && method === 'POST') {
+            library.lastSuccessfulSyncAt = library.updatedAt = new Date().toISOString();
+            return null;
+          }
           if (id !== 'albums') return library;
           const hasFilter = params.get('filters')?.includes('EXCLUDE_CRATED');
           const assigned = new Set([...crates.values()].filter(crate => crate.owner === 0).flatMap(crate => crate.ids));
