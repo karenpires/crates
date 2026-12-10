@@ -17,13 +17,13 @@
 
     .success-icon {
         font-size: 3rem;
-        color: #28a745;
+        color: #000000;
         display: block;
         margin-bottom: 1rem;
     }
 
     h5 {
-        color: var(--primary);
+        color: var(--text-white);
         font-weight: 600;
         margin-bottom: 0.5rem;
     }
@@ -35,7 +35,7 @@
 }
 
 .form-label {
-    color: var(--primary);
+    color: var(--text-white);
     font-weight: 600;
     font-size: 0.95rem;
     margin-bottom: 0.75rem;

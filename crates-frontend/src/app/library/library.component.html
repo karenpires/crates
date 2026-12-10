@@ -11,7 +11,7 @@
 
 <!-- Main Library Layout -->
 <div *ngIf="library$ | async as library" [class.selection-active]="albumsSelected$ | async">
-  <crates-view-layout
+  <crates-view-layout class="grid-aligned-header"
     title="LIBRARY"
     [showSearch]="true"
     searchPlaceholder="Search albums..."
@@ -62,7 +62,7 @@
 <!-- Grid Item Template -->
 <ng-template #albumGridItem let-album>
   <div class="album-card-container m-2">
-    <div class="card album-card"
+    <div class="card artwork-card album-card"
          [ngClass]="{ 'selected': album.selected }"
          (click)="toggledSelected(album)">
       <div class="album-image-container">
@@ -71,12 +71,10 @@
           <i class="bi-music-note-beamed"></i>
         </div>
         
-        <div class="card-img-overlay d-flex align-items-end p-0">
-          <div class="w-100 album-gradient p-3">
-            <h6 class="card-title text-white mb-1 fw-bold album-title">{{ album.name }}</h6>
-            <p class="card-text text-white-50 small mb-0">{{ getArtistNames(album) }}</p>
-          </div>
-        </div>
+      </div>
+      <div class="card-body px-0 py-2">
+        <h6 class="card-title text-white mb-1 fw-bold album-title">{{ album.name }}</h6>
+        <p class="card-text text-white-50 small mb-0">{{ getArtistNames(album) }}</p>
       </div>
     </div>
   </div>

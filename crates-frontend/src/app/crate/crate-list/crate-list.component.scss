@@ -79,7 +79,7 @@
 }
 
 .getting-started-container h4 {
-  color: var(--primary);
+  color: var(--text-white);
   margin-bottom: 1.5rem;
 }
 
@@ -192,12 +192,9 @@
 
 /* Crate-specific styling for templates */
 .crate-card {
-  background: var(--bg-card) !important;
-  border: 1px solid var(--border-subtle) !important;
-  border-radius: var(--radius-lg) !important;
   transition: var(--transition);
   overflow: hidden;
-  box-shadow: var(--shadow-sm);
+
   animation: fadeInUp 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
   animation-fill-mode: both;
   cursor: pointer;
@@ -205,16 +202,13 @@
 
 .crate-card:hover {
   transform: translateY(-4px) scale(1.02);
-  box-shadow: var(--shadow-primary);
-  border-color: rgba(29, 185, 84, 0.3) !important;
-  background: var(--bg-card-hover) !important;
 }
 
 .crate-image-container {
   position: relative;
   aspect-ratio: 1;
   overflow: hidden;
-  border-radius: var(--radius-md) var(--radius-md) 0 0;
+  border-radius: var(--artwork-radius);
 }
 
 .crate-image {
@@ -230,16 +224,12 @@
   filter: brightness(1);
 }
 
-.album-gradient {
-  background: linear-gradient(to top, rgba(0,0,0,0.8) 0%, rgba(0,0,0,0.4) 50%, transparent 100%);
-}
-
 .crate-card-container {
   cursor: pointer;
 }
 
 .crate-name {
-  color: var(--primary) !important;
+  color: var(--text-white) !important;
   font-weight: 600;
   letter-spacing: -0.01em;
   font-size: 0.95rem;
@@ -271,7 +261,7 @@
   height: 48px;
   margin-right: 12px;
   object-fit: cover;
-  border-radius: var(--radius-sm);
+  border-radius: var(--artwork-radius);
   transition: var(--transition);
 
   @media (max-width: 576px) {
@@ -288,7 +278,7 @@
 .list-crate-title {
   font-weight: 600;
   margin-bottom: 1px;
-  color: var(--primary) !important;
+  color: var(--text-white) !important;
   letter-spacing: -0.01em;
   font-size: 0.875rem;
   line-height: 1.2;

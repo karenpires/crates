@@ -60,6 +60,19 @@
                 }
               ]
             },
+            "demo": {
+              "main": "src/main.demo.ts",
+              "index": { "input": "src/index.demo.html", "output": "index.html" },
+              "tsConfig": "tsconfig.demo.json",
+              "outputPath": "dist/crates-demo",
+              "optimization": false,
+              "fileReplacements": [
+                {
+                  "replace": "src/environments/environment.ts",
+                  "with": "src/environments/environment.demo.ts"
+                }
+              ]
+            },
             "development": {
               "buildOptimizer": false,
               "optimization": false,

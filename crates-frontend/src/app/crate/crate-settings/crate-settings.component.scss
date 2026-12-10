@@ -22,7 +22,7 @@
 }
 
 .form-label {
-    color: var(--primary);
+    color: var(--text-white);
     font-weight: 600;
     font-size: 0.95rem;
     margin-bottom: 0.75rem;
@@ -78,7 +78,7 @@
 
 .alert-success {
     background: rgba(40, 167, 69, 0.1);
-    color: #28a745;
+    color: var(--text-white);
     border: 1px solid rgba(40, 167, 69, 0.2);
 }
 

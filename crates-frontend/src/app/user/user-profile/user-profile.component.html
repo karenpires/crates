@@ -61,7 +61,7 @@
 <!-- Grid Item Template -->
 <ng-template #crateGridItem let-crate>
   <div class="crate-card-container m-2">
-    <div class="card crate-card" (click)="openCrate(crate)">
+    <div class="card artwork-card crate-card" (click)="openCrate(crate)">
       <div class="crate-image-container">
         <img class="crate-image"
              *ngIf="!!crate.imageUri"
@@ -71,14 +71,12 @@
              *ngIf="!crate.imageUri"
              src="/assets/images/crate-placeholder.webp"
              alt="{{ crate.name }} artwork"/>
-        <div class="card-img-overlay d-flex align-items-end p-0">
-          <div class="w-100 album-gradient p-3">
-            <h6 class="card-title text-white mb-1 fw-bold crate-name">{{ crate.name }}</h6>
-            <p class="card-text text-white-50 small mb-0" *ngIf="crate.user">
-              by {{ crate.user.displayName }}
-            </p>
-          </div>
-        </div>
+      </div>
+      <div class="card-body px-0 py-2">
+        <h6 class="card-title text-white mb-1 fw-bold crate-name">{{ crate.name }}</h6>
+        <p class="card-text text-white-50 small mb-0" *ngIf="crate.user">
+          by {{ crate.user.displayName }}
+        </p>
       </div>
     </div>
   </div>

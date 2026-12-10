@@ -154,25 +154,21 @@
         *ngFor="let crate of getCurrentCrates$() | async; trackBy: trackByCrateId; let i = index"
         class="col-6 col-sm-6 col-md-4 col-xl-3 p-0">
         <div class="item-card-container m-2">
-          <div class="card item-card" (click)="openCrate(crate, $event)">
+          <div class="card artwork-card item-card" (click)="openCrate(crate, $event)">
             <div class="item-image-container">
               <img 
                 class="item-image" 
                 [src]="crate.imageUri || 'assets/images/crate-placeholder.webp'" 
                 [alt]="crate.name"/>
-              <!-- Ranking Badge -->
-              <div class="position-absolute top-0 start-0 ranking-badge">
-                <span class="badge bg-primary">{{ i + 1 }}</span>
-              </div>
-              <div class="card-img-overlay d-flex align-items-end p-0">
-                <div class="w-100 item-gradient p-3">
-                  <h6 class="card-title text-white mb-1 fw-bold">{{ crate.name }}</h6>
-                  <p class="card-text text-white-50 small mb-0">
-                    by {{ crate.user?.displayName }} •
-                    <i class="bi-vinyl me-1"></i>{{ crate.albumCount || 0 }} album{{ crate.albumCount !== 1 ? 's' : '' }}
-                  </p>
-                </div>
-              </div>
+            </div>
+            <div class="card-body px-0 py-2">
+              <h6 class="card-title text-white mb-1 fw-bold">
+                <span class="badge bg-primary me-1">{{ i + 1 }}</span>{{ crate.name }}
+              </h6>
+              <p class="card-text text-white-50 small mb-0">
+                by {{ crate.user?.displayName }} •
+                <i class="bi-vinyl me-1"></i>{{ crate.albumCount || 0 }} album{{ crate.albumCount !== 1 ? 's' : '' }}
+              </p>
             </div>
           </div>
         </div>

@@ -25,3 +25,14 @@ Run `ng e2e` to execute the end-to-end tests via a platform of your choice. To u
 ## Further help
 
 To get more help on the Angular CLI use `ng help` or go check out the [Angular CLI Overview and Command Reference](https://angular.io/cli) page.
+
+## Standalone demo
+
+Install the locked frontend dependencies with `yarn install --frozen-lockfile`, then
+run `yarn demo` and open http://127.0.0.1:3000. Set `HOST=0.0.0.0` when using
+a remote preview, or set `PORT` to choose a different demo port.
+
+The demo builds to `dist/crates-demo` and serves its own fixture API. Its session
+is simulated, and edits are kept in memory per browser session until the server
+restarts. Fictional playlists appear as themed crates in the existing album UI.
+Use the regular `yarn start` and `yarn build:prod` commands for the normal app.

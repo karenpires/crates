@@ -22,7 +22,7 @@
 }
 
 .stats-title {
-    color: var(--primary);
+    color: var(--text-white);
     font-size: 1rem;
     font-weight: 600;
     margin-bottom: 0.75rem;
@@ -59,7 +59,7 @@
 .stat-value {
     font-size: 1.5rem;
     font-weight: 600;
-    color: var(--primary);
+    color: var(--text-white);
     line-height: 1.2;
     margin-bottom: 0.25rem;
     letter-spacing: -0.01em;
@@ -88,7 +88,7 @@
 }
 
 .form-label {
-    color: var(--primary);
+    color: var(--text-white);
     font-weight: 600;
     font-size: 0.95rem;
     margin-bottom: 0.75rem;
@@ -162,7 +162,7 @@
 
 .alert-success {
     background: rgba(40, 167, 69, 0.1);
-    color: #28a745;
+    color: var(--text-white);
     border: 1px solid rgba(40, 167, 69, 0.2);
 }
 
@@ -188,9 +188,9 @@
     animation: toastSlideDown 0.3s ease-out;
     
     &.toast-success {
-        background-color: #1e2a1e;
-        border: 1px solid #28a745;
-        color: #a3d9a5;
+        background-color: #000000;
+        border: 1px solid #000000;
+        color: var(--text-white);
     }
     
     &.toast-error {
