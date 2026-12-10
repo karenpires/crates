@@ -52,3 +52,11 @@ worker. Set `MUSICBRAINZ_USER_AGENT` to the deployed app name/version and contac
 address if overriding the default. Set `EXTERNAL_MUSICBRAINZ_GEOGRAPHY_ENABLED=false`
 to pause background enrichment. The existing Cloudflare Worker/D1 deployment
 does not expose the geography endpoints.
+
+
+### Notas pessoais
+
+No backend Spring, as notas usam PostgreSQL após a migração Flyway 19. Rode a
+demo para testar o editor com armazenamento por sessão sem usar um banco real.
+O [guia de atualização](../docs/local-update.md#notas-pessoais-dos-álbuns)
+explica como recuperar notas antigas do navegador.

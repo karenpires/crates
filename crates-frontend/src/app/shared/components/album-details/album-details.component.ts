@@ -1,13 +1,12 @@
 import { CommonModule } from '@angular/common';
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { NgbActiveModal, NgbModal } from '@ng-bootstrap/ng-bootstrap';
-import { catchError, Observable, of, Subscription, take } from 'rxjs';
+import { catchError, Observable, of, Subscription } from 'rxjs';
 import { AlbumDetails } from '../../../library/shared/model/album-details.model';
 import { Album } from '../../../library/shared/model/album.model';
 import { LibraryService } from '../../../library/shared/services/library.service';
-import { Store } from '@ngrx/store';
-import { selectUser } from '../../../user/store/selectors/user.selectors';
-import { AlbumNotesComponent, albumNoteKey } from '../album-notes/album-notes.component';
+import { AlbumNotesService } from '../../services/album-notes.service';
+import { AlbumNotesComponent } from '../album-notes/album-notes.component';
 import { ArtistCountriesPipe } from '../artist-geography/artist-countries.pipe';
 import { ArtistGeography, ArtistGeographyService } from '../../services/artist-geography.service';
 import { AnalyticsService } from '../../services/analytics.service';
@@ -28,12 +27,13 @@ export class AlbumDetailsComponent implements OnInit, OnDestroy {
   refreshingMetadata = false;
   metadataMessage = '';
   private refreshRequest?: Subscription;
+  private notesRequest?: Subscription;
   details$!: Observable<AlbumDetails | 'error'>;
 
   constructor(readonly activeModal: NgbActiveModal,
               private readonly library: LibraryService,
               private readonly modal: NgbModal,
-              private readonly store: Store,
+              private readonly notesService: AlbumNotesService,
               private readonly geographyService: ArtistGeographyService,
               private readonly analytics: AnalyticsService) {}
 
@@ -42,13 +42,9 @@ export class AlbumDetailsComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
-    this.store.select(selectUser).pipe(take(1)).subscribe(user => {
-      if (user?.id == null) return;
-      try {
-        this.hasNotes = !!localStorage.getItem(albumNoteKey(user.id, this.album.spotifyId))?.trim();
-      } catch {
-        this.hasNotes = false;
-      }
+    this.notesRequest = this.notesService.load(this.album.spotifyId).subscribe({
+      next: result => { this.hasNotes = !!result.text; },
+      error: () => { this.hasNotes = false; }
     });
     this.details$ = this.library.getAlbumDetails(this.album.spotifyId).pipe(
       catchError(() => of('error' as const))
@@ -57,6 +53,7 @@ export class AlbumDetailsComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.refreshRequest?.unsubscribe();
+    this.notesRequest?.unsubscribe();
   }
 
   refreshMetadata(): void {
@@ -81,14 +78,22 @@ export class AlbumDetailsComponent implements OnInit, OnDestroy {
   }
 
   openNotes(): void {
+    this.notesRequest?.unsubscribe();
+    let notes: AlbumNotesComponent;
     const ref = this.modal.open(AlbumNotesComponent, {
       centered: true,
-      ariaLabelledBy: 'album-notes-title'
+      ariaLabelledBy: 'album-notes-title',
+      beforeDismiss: () => {
+        notes.requestClose();
+        return false;
+      }
     });
-    const notes: AlbumNotesComponent = ref.componentInstance;
+    notes = ref.componentInstance;
     notes.albumName = this.album.name;
     notes.spotifyId = this.album.spotifyId;
-    ref.closed.subscribe(hasNotes => { this.hasNotes = hasNotes; });
+    ref.closed.subscribe(hasNotes => {
+      if (typeof hasNotes === 'boolean') this.hasNotes = hasNotes;
+    });
   }
 
   onSpotifyPlay(): void {
