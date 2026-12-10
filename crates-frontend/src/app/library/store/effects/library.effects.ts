@@ -2,17 +2,19 @@ import { Injectable } from '@angular/core';
 import { Actions, createEffect, ofType } from '@ngrx/effects';
 import { LibraryService } from '../../shared/services/library.service';
 import { loadAlbums, loadAlbumsResult, reloadAlbums, triggerInfiniteScroll } from '../actions/load-albums.actions';
-import { catchError, exhaustMap, filter, map, of, Subject, tap, withLatestFrom } from 'rxjs';
+import { catchError, exhaustMap, filter, map, of, Subject, switchMap, tap, withLatestFrom } from 'rxjs';
 import { ApiError } from '../../../shared/model/api-error.model';
 import { loadLibrary, loadLibraryResult, syncLibrary, syncLibraryResult } from '../actions/sync.actions';
 import {
   selectAlbumPageable,
   selectHideCrated,
   selectLibraryFilters,
-  selectLibrarySearch
+  selectLibrarySearch,
+  selectLibrarySort
 } from '../selectors/library.selectors';
 import { Store } from '@ngrx/store';
 import { removeAlbumFromCrateResult } from '../../../crate/store/actions/crate-album.actions';
+import { Pageable } from '../../../shared/model/pageable.model';
 import { LibraryAlbumFilter } from '../../shared/model/library-album-filter.enum';
 
 @Injectable({
@@ -23,12 +25,13 @@ export class LibraryEffects {
   loadAlbums$ = createEffect(() =>
     this.actions$.pipe(
       ofType(loadAlbums, reloadAlbums),
-      withLatestFrom(this.store.select(selectHideCrated)),
-      exhaustMap(([action, hideCrated]) =>
+      withLatestFrom(this.store.select(selectHideCrated), this.store.select(selectLibrarySort)),
+      switchMap(([action, hideCrated, sort]) =>
         this.libraryService.getAlbums(
           action.pageable,
           action.search,
-          hideCrated ? [LibraryAlbumFilter.ExcludeCrated] : action.filters).pipe(
+          hideCrated ? [LibraryAlbumFilter.ExcludeCrated] : action.filters,
+          sort).pipe(
           map(albums => loadAlbumsResult({
             response: {
               data: albums,
@@ -80,7 +83,7 @@ export class LibraryEffects {
         this.store.select(selectLibrarySearch),
         this.store.select(selectAlbumPageable)),
       map(([action, filters, search, pageable]) => reloadAlbums({
-        pageable,
+        pageable: Pageable.of(0, pageable.pageSize),
         filters,
         search
       }))
@@ -95,7 +98,7 @@ export class LibraryEffects {
         this.store.select(selectLibrarySearch),
         this.store.select(selectAlbumPageable)),
       map(([_, filters, search, pageable]) => reloadAlbums({
-        pageable,
+        pageable: Pageable.of(0, pageable.pageSize),
         filters,
         search
       }))

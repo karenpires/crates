@@ -73,7 +73,7 @@ interface LibraryAlbumRow extends AlbumRow {
 export async function libraryAlbums(
   db: D1Database,
   userId: number,
-  opts: PageOpts & { excludeCrated?: boolean },
+  opts: PageOpts & { excludeCrated?: boolean; decades?: number[] },
 ): Promise<{ albums: AlbumDto[]; total: number }> {
   let where = `la.state = 'ACTIVE' AND la.spotify_user_id = ?`;
   const binds: unknown[] = [userId];
@@ -85,14 +85,27 @@ export async function libraryAlbums(
   if (opts.search) {
     where += ` AND (LOWER(a.name) LIKE ? OR EXISTS (
       SELECT 1 FROM album_to_artist ata JOIN artist ar ON ar.id = ata.artist_id
-       WHERE ata.album_id = a.id AND LOWER(ar.name) LIKE ?))`;
-    binds.push(like(opts.search), like(opts.search));
+       WHERE ata.album_id = a.id AND LOWER(ar.name) LIKE ?)
+      OR strftime('%Y', a.release_date / 1000, 'unixepoch') = ?)`;
+    binds.push(like(opts.search), like(opts.search), opts.search);
   }
+  if (opts.decades?.length) {
+    where += ` AND (CAST(strftime('%Y', a.release_date / 1000, 'unixepoch') AS INTEGER) / 10 * 10)
+                   IN (${opts.decades.map(() => '?').join(', ')})`;
+    binds.push(...opts.decades);
+  }
+  const property = opts.sort?.prop;
+  const orderColumn = property === 'album.name' ? 'LOWER(a.name)'
+    : property === 'album.releaseDate' ? 'a.release_date'
+    : property === 'artistName' ? `(SELECT MIN(LOWER(ar.name))
+        FROM album_to_artist aa JOIN artist ar ON ar.id = aa.artist_id WHERE aa.album_id = a.id)`
+    : 'la.added_at';
+  const order = `${orderColumn} ${opts.sort?.desc === false ? 'ASC' : 'DESC'}, la.id DESC`;
   const [rows, count] = await Promise.all([
     db
       .prepare(
         `SELECT a.*, la.added_at FROM library_album la JOIN album a ON a.id = la.album_id
-          WHERE ${where} ORDER BY la.added_at DESC LIMIT ? OFFSET ?`,
+          WHERE ${where} ORDER BY ${order} LIMIT ? OFFSET ?`,
       )
       .bind(...binds, opts.size, opts.page * opts.size)
       .all<LibraryAlbumRow>(),

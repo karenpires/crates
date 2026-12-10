@@ -215,3 +215,8 @@
     transform: translateX(0);
   }
 }
+.album-card:focus-visible,
+.list-album-row:focus-visible {
+  outline: 2px solid var(--text-white);
+  outline-offset: -2px;
+}

@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Pageable } from '../../../shared/model/pageable.model';
+import { AlbumDetails } from '../model/album-details.model';
 import { Album } from '../model/album.model';
 import { Page } from '../../../shared/model/page.model';
 import { first, map, mergeMap, Observable, tap, timeout, timer } from 'rxjs';
@@ -16,10 +17,11 @@ export class LibraryService {
   constructor(private http: HttpClient) {
   }
 
-  getAlbums(pageable: Pageable, search?: string, filters?: LibraryAlbumFilter[]): Observable<Page<Album>> {
+  getAlbums(pageable: Pageable, search?: string, filters?: LibraryAlbumFilter[], sort?: string): Observable<Page<Album>> {
     let params: any = {
       page: pageable.pageNumber,
       size: pageable.pageSize,
+      ...(sort ? { sort } : {}),
     };
     if (filters) {
       params = {
@@ -34,12 +36,7 @@ export class LibraryService {
       }
     }
     
-    // Use hybrid search endpoint when searching, otherwise use regular library endpoint
-    const endpoint = search 
-      ? `${environment.baseUri}/v1/library/albums/search`
-      : `${environment.baseUri}/v1/library/albums`;
-      
-    return this.http.get(endpoint, {
+    return this.http.get(`${environment.baseUri}/v1/library/albums`, {
       params,
     }).pipe(
       map(response => Object.assign(new Page<Album>(), response) as Page<Album>),
@@ -51,6 +48,10 @@ export class LibraryService {
         return page;
       })
     );
+  }
+
+  getAlbumDetails(spotifyId: string): Observable<AlbumDetails> {
+    return this.http.get<AlbumDetails>(`${environment.baseUri}/v1/album/${encodeURIComponent(spotifyId)}/details`);
   }
 
   getLibrary(): Observable<Library> {

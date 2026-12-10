@@ -125,3 +125,12 @@ export function pageParams(
   }
   return { page, size, sort };
 }
+
+export function releaseDecadeFilter(raw: string | undefined): { search?: string; decades?: number[] } {
+  const query = raw?.trim() ?? '';
+  const filter = /^decade:([0-9]{3}0(?:,[0-9]{3}0){0,30})(?:\s+|$)(.*)$/.exec(query);
+  return {
+    search: (filter ? filter[2] : query) || undefined,
+    decades: filter?.[1].split(',').map(Number),
+  };
+}

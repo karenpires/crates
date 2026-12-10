@@ -5,12 +5,10 @@ import { Store } from '@ngrx/store';
 import { State } from '../../store/reducers';
 import { selectCurrentNavigationContext } from '../store/selectors/navigation.selectors';
 import { NavigationContext } from '../store/actions/navigation.actions';
-import * as NavigationActions from '../store/actions/navigation.actions';
 
 export enum Tab {
   Crates = 'CRATES',
   Library = 'LIBRARY',
-  Discover = 'DISCOVER',
   Profile = 'PROFILE'
 }
 
@@ -37,15 +35,6 @@ export class NavigationService implements OnDestroy {
   // Tab configuration - single source of truth
   readonly tabs: TabConfig[] = [
     {
-      id: Tab.Crates,
-      label: 'Crates',
-      route: '/crate/list',
-      icon: 'bi-box-seam',
-      context: 'crates',
-      showOnMobile: true,
-      showOnDesktop: true
-    },
-    {
       id: Tab.Library,
       label: 'Library',
       route: '/library',
@@ -55,11 +44,11 @@ export class NavigationService implements OnDestroy {
       showOnDesktop: true
     },
     {
-      id: Tab.Discover,
-      label: 'Discover',
-      route: '/discover',
-      icon: 'bi-compass',
-      context: 'discover',
+      id: Tab.Crates,
+      label: 'Crates',
+      route: '/crate/list',
+      icon: 'bi-box-seam',
+      context: 'crates',
       showOnMobile: true,
       showOnDesktop: true
     },
@@ -109,26 +98,7 @@ export class NavigationService implements OnDestroy {
   navigateToTab(tab: Tab): void {
     const tabConfig = this.getTabConfig(tab);
     if (tabConfig) {
-      if (tab === Tab.Discover) {
-        this.handleDiscoverNavigation(tabConfig.route);
-      } else {
-        this.router.navigate([tabConfig.route]);
-      }
-    }
-  }
-
-  /**
-   * Handle special Discover tab navigation (focus or navigate)
-   */
-  handleDiscoverNavigation(route: string): void {
-    const currentUrl = this.router.url;
-    
-    if (currentUrl.includes('/discover') && this.getCurrentTab() === Tab.Discover) {
-      // Already on discover page - trigger focus and clear action
-      this.store.dispatch(NavigationActions.focusDiscoverSearch());
-    } else {
-      // Navigate to discover page
-      this.router.navigate([route]);
+      this.router.navigate([tabConfig.route]);
     }
   }
 
@@ -211,14 +181,9 @@ export class NavigationService implements OnDestroy {
       this.currentTab$.next(Tab.Crates);
     } else if (segments.includes('library')) {
       this.currentTab$.next(Tab.Library);
-    } else if (segments.includes('discover')) {
-      this.currentTab$.next(Tab.Discover);
     } else if (url.includes('/user/profile/settings')) {
       this.currentTab$.next(Tab.Profile);
-    } else if (segments.includes('user')) {
-      // For other user routes (viewing other users), keep discover tab active
-      this.currentTab$.next(Tab.Discover);
-    } else if (segments.includes('auth')) {
+    } else {
       this.currentTab$.next(undefined);
     }
   }

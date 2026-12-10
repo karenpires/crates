@@ -2,6 +2,10 @@
 
 /* CSS Grid Layout for Mobile-First Design */
 .app-container {
+  --app-content-width: 800px;
+  --app-content-scale: 1.5;
+  --library-inline-inset: 0rem;
+  --navigation-inline-inset: calc(0.5rem * var(--app-content-scale));
   display: grid;
   grid-template-rows: auto 1fr auto;
   grid-template-areas: 
@@ -12,6 +16,22 @@
   width: 100%;
   background: var(--bg-black);
   overflow: hidden; /* Prevent any page-level scrolling */
+}
+
+@media (min-width: 768px) {
+  .app-container {
+    --library-inline-inset: 2rem;
+  }
+}
+
+@media (min-width: 1200px) {
+  .app-container {
+    --library-inline-inset: 3rem;
+  }
+}
+
+.app-container:has(crate-library) {
+  --navigation-inline-inset: calc((var(--library-inline-inset) + 0.5rem) * var(--app-content-scale));
 }
 
 /* User Header Section - Fixed at top */
@@ -39,10 +59,10 @@
 /* Main Content Container - Constrains content width on desktop */
 .main-content-container {
   width: 100%;
-  zoom: 1.5;
+  zoom: var(--app-content-scale);
   
   @media (min-width: 768px) {
-    max-width: 800px;
+    max-width: var(--app-content-width);
     margin: 0 auto;
   }
 }

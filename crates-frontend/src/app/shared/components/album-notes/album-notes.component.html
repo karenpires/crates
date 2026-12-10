@@ -1,0 +1,18 @@
+<div class="modal-header">
+  <h2 id="album-notes-title" class="modal-title h5">Notas · {{ albumName }}</h2>
+  <button type="button" class="btn-close btn-close-white" aria-label="Fechar notas"
+          (click)="activeModal.dismiss()"></button>
+</div>
+<form (ngSubmit)="save()" class="d-flex flex-column">
+  <div class="modal-body">
+    <label for="album-note" class="form-label">Anotações do álbum</label>
+    <textarea id="album-note" name="album-note" ngbAutofocus class="form-control h-auto" rows="8"
+              maxlength="10000" [(ngModel)]="note" [disabled]="!storageKey"></textarea>
+    <p *ngIf="error" class="mt-2 mb-0" role="alert">{{ error }}</p>
+  </div>
+  <div class="modal-footer">
+    <small class="text-muted me-auto">Salvas neste navegador</small>
+    <button type="button" class="btn btn-outline-light" (click)="activeModal.dismiss()">Cancelar</button>
+    <button type="submit" class="btn btn-primary" [disabled]="!storageKey">Salvar nota</button>
+  </div>
+</form>

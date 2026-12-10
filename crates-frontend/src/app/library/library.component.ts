@@ -1,19 +1,20 @@
+import { AlbumFilters } from '../shared/components/album-filters/album-filters.component';
+import { AlbumSort, DEFAULT_ALBUM_SORT, toSortParam } from '../shared/model/album-sort.model';
+import { ArtistGeography, geographySearch } from '../shared/services/artist-geography.service';
 import { Component, OnDestroy, OnInit, ElementRef, ViewChild, AfterViewInit } from '@angular/core';
-import { LibraryService } from './shared/services/library.service';
+import { AlbumDetailsModal } from '../shared/services/album-details-modal.service';
 import { Album } from './shared/model/album.model';
-import { Observable, Subject, takeUntil, tap, withLatestFrom } from 'rxjs';
+import { Observable, Subject, take, takeUntil, tap, withLatestFrom } from 'rxjs';
 import { DEFAULT_PAGE_SIZE, Pageable } from '../shared/model/pageable.model';
 import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
 import { CrateSelectionModal } from '../crate/shared/modal/crate-selection/crate-selection.modal';
-import { AutoCategorizeModal } from '../crate/shared/modal/auto-categorize/auto-categorize.modal';
-import { CrateService } from '../crate/shared/crate.service';
 import { Store } from '@ngrx/store';
 import { loadAlbums, reloadAlbums } from './store/actions/load-albums.actions';
 import { LibraryAlbumFilter } from './shared/model/library-album-filter.enum';
 import {
-  selectAlbumPageable,
   selectAlbumsHasNextPage,
   selectAlbumsLoading,
+  selectAlbumPageable,
   selectAllAlbums,
   selectHideCrated,
   selectLibrary, selectLibraryListType,
@@ -37,7 +38,6 @@ import * as NavigationActions from '../shared/store/actions/navigation.actions';
   styleUrls: ['./library.component.scss']
 })
 export class LibraryComponent implements OnInit, OnDestroy, AfterViewInit {
-  page: Pageable;
   albums: Album[] = [];
   albums$: Observable<Album[]>;
   selectedAlbums$: Observable<Album[]>;
@@ -52,6 +52,33 @@ export class LibraryComponent implements OnInit, OnDestroy, AfterViewInit {
   libraryLoading$: Observable<boolean>;
   libraryListType: ListType;
   search: string;
+  geographyAvailable = false;
+  filtersOpen = false;
+  albumFilters: AlbumFilters = { countries: [], decades: [] };
+
+  changeAlbumFilters(filters: AlbumFilters): void {
+    this.albumFilters = filters;
+    this.reloadAlbums();
+  }
+
+  updateGeography(metadata: ReadonlyMap<number, ArtistGeography>): void {
+    const changed = this.albumFilters.countries.length && (
+      metadata.size !== this.geography.size ||
+      [...metadata].some(([id, artist]) => artist.countryCode !== this.geography.get(id)?.countryCode)
+    );
+    this.geography = metadata;
+    this.geographyAvailable = true;
+    if (changed) this.reloadAlbums();
+  }
+  albumSort: AlbumSort = DEFAULT_ALBUM_SORT;
+
+  changeSort(sort: AlbumSort): void {
+    this.albumSort = sort;
+    this.reloadAlbums();
+  }
+  geography: ReadonlyMap<number, ArtistGeography> = new Map();
+
+  editing = false;
 
   // Pull to refresh properties
   @ViewChild('libraryContainer', { static: false }) libraryContainer!: ElementRef;
@@ -63,9 +90,9 @@ export class LibraryComponent implements OnInit, OnDestroy, AfterViewInit {
   LibraryState = LibraryState;
   ListType = ListType;
 
-  constructor(private libraryService: LibraryService,
+  constructor(private readonly albumDetails: AlbumDetailsModal,
+              private readonly host: ElementRef<HTMLElement>,
               private modal: NgbModal,
-              private crateService: CrateService,
               private store: Store) {
     this.hasNextPage$ = this.store.select(selectAlbumsHasNextPage);
     this.albumsLoading$ = this.store.select(selectAlbumsLoading);
@@ -117,32 +144,17 @@ export class LibraryComponent implements OnInit, OnDestroy, AfterViewInit {
     window.removeEventListener('touchend', this.onTouchEnd.bind(this));
   }
 
-  loadAlbums() {
-    this.store.select(selectAlbumPageable)
-      .pipe(
-        tap(pageable => {
-          this.page = pageable;
-          this.store.dispatch(loadAlbums({
-            pageable: this.page,
-            filters: this.hideCrated ? [LibraryAlbumFilter.ExcludeCrated] : [],
-          }));
-          this.store.dispatch(loadLibrary());
-        }),
-        takeUntil(this.destroy$),
-      ).subscribe();
+  loadAlbums(): void {
+    this.reloadAlbums();
+    this.store.dispatch(loadLibrary());
   }
 
-  reloadAlbums(search?: string) {
-    this.page = Pageable.of(0, DEFAULT_PAGE_SIZE);
-    if (this.hideCrated) {
-      this.store.dispatch(hideCratedAlbums());
-    } else {
-      this.store.dispatch(showCratedAlbums());
-    }
+  reloadAlbums(): void {
     this.store.dispatch(reloadAlbums({
-      pageable: this.page,
-      search,
-      filters: [],
+      pageable: Pageable.of(0, DEFAULT_PAGE_SIZE),
+      search: geographySearch(this.search, this.albumFilters.countries, this.albumFilters.decades),
+      sort: toSortParam(this.albumSort),
+      filters: this.hideCrated ? [LibraryAlbumFilter.ExcludeCrated] : [],
     }));
   }
 
@@ -163,27 +175,29 @@ export class LibraryComponent implements OnInit, OnDestroy, AfterViewInit {
     return album.id != null;
   }
 
-  loadMore() {
-    this.page = this.page.nextPageable();
-    this.store.dispatch(loadAlbums({
-      pageable: this.page,
-      filters: this.hideCrated ? [LibraryAlbumFilter.ExcludeCrated] : [],
-    }));
+  loadMore(): void {
+    this.store.select(selectAlbumPageable).pipe(take(1)).subscribe(pageable => {
+      this.store.dispatch(loadAlbums({
+        pageable: pageable.nextPageable(),
+        search: geographySearch(this.search, this.albumFilters.countries, this.albumFilters.decades),
+        sort: toSortParam(this.albumSort),
+        filters: this.hideCrated ? [LibraryAlbumFilter.ExcludeCrated] : [],
+      }));
+    });
   }
 
-  toggledSelected(album: Album) {
-    console.log('Toggling selection for:', album.name, 'current state:', album.selected);
-    this.store.dispatch(toggleAlbumSelection({ album }));
-    
-    // Debug: Check selection state after dispatch
-    setTimeout(() => {
-      this.selectedAlbums$.subscribe(selected => 
-        console.log('Selected albums:', selected.map(a => a.name))
-      ).unsubscribe();
-      this.albumsSelected$.subscribe(hasSelected => 
-        console.log('Has selected albums:', hasSelected)
-      ).unsubscribe();
-    }, 100);
+  toggleEditing(): void {
+    this.editing = !this.editing;
+    if (!this.editing) this.clearSelection();
+  }
+
+  onAlbumClick(album: Album): void {
+    if (this.editing) {
+      this.store.dispatch(toggleAlbumSelection({ album }));
+      return;
+    }
+
+    this.albumDetails.open(album, this.host.nativeElement, this.geography);
   }
 
   clearSelection() {
@@ -217,7 +231,8 @@ export class LibraryComponent implements OnInit, OnDestroy, AfterViewInit {
   }
 
   handleSearch($event: string) {
-    this.reloadAlbums($event);
+    this.search = $event?.trim() ?? '';
+    this.reloadAlbums();
   }
 
   toggleLibraryListType(listType: ListType) {
@@ -225,8 +240,8 @@ export class LibraryComponent implements OnInit, OnDestroy, AfterViewInit {
   }
 
   onFilterChange(hideCrated: boolean) {
-    this.hideCrated = hideCrated;
-    this.reloadAlbums(this.search);
+    this.store.dispatch(hideCrated ? hideCratedAlbums() : showCratedAlbums());
+    this.reloadAlbums();
   }
 
   // Pull to refresh methods
@@ -308,22 +323,5 @@ export class LibraryComponent implements OnInit, OnDestroy, AfterViewInit {
         pullIndicator.style.opacity = '0';
       }
     }
-  }
-
-  openAutoCategorizeModal() {
-    const modalRef = this.modal.open(AutoCategorizeModal, {
-      centered: true,
-      size: 'lg',
-      backdrop: 'static'
-    });
-
-    modalRef.closed.subscribe(() => {
-      // Modal closed successfully (crates created)
-      // Crates are already reloaded by the effect, no need to do it again
-    });
-
-    modalRef.dismissed.subscribe(() => {
-      // Modal was cancelled or dismissed
-    });
   }
 }

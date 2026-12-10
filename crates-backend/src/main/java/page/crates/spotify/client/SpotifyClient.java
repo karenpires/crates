@@ -36,6 +36,9 @@ public interface SpotifyClient {
     @RequestMapping(value = "/albums/{id}", method = RequestMethod.GET)
     Album getAlbum(@PathVariable("id") String id);
 
+    @RequestMapping(value = "/albums/{id}/tracks", method = RequestMethod.GET)
+    Page<Track> getAlbumTracks(@PathVariable("id") String id, @RequestParam("offset") int offset);
+
     @RequestMapping(value = "/artists/{id}", method = RequestMethod.GET)
     Artist getArtist(@PathVariable("id") String id);
 

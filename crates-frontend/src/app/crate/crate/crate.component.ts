@@ -1,4 +1,6 @@
-import { Component, OnDestroy, OnInit, ViewEncapsulation } from '@angular/core';
+import { AlbumFilters } from '../../shared/components/album-filters/album-filters.component';
+import { ArtistGeography, geographySearch } from '../../shared/services/artist-geography.service';
+import { Component, ElementRef, OnDestroy, OnInit, ViewEncapsulation } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Crate } from '../shared/model/crate.model';
 import { Album } from '../../library/shared/model/album.model';
@@ -20,7 +22,7 @@ import { NgbModal } from '@ng-bootstrap/ng-bootstrap';
 import { RemoveAlbumModalComponent } from '../shared/modal/remove-album/remove-album-modal.component';
 import { ListType } from '../../shared/model/list-type.model';
 import { PublicLinkService } from '../../shared/services/public-link.service';
-import { AnalyticsService } from '../../shared/services/analytics.service';
+import { AlbumDetailsModal } from '../../shared/services/album-details-modal.service';
 import { selectUser } from '../../user/store/selectors/user.selectors';
 import { User } from '../../user/shared/model/user.model';
 import * as NavigationActions from '../../shared/store/actions/navigation.actions';
@@ -44,15 +46,33 @@ export class CrateComponent implements OnInit, OnDestroy {
   crateListType: ListType;
   crateAlbumSort: AlbumSort;
   search: string;
+  filtersOpen = false;
+  geographyAvailable = false;
+  albumFilters: AlbumFilters = { countries: [], decades: [] };
+  geography: ReadonlyMap<number, ArtistGeography> = new Map();
 
+  changeAlbumFilters(filters: AlbumFilters): void {
+    this.albumFilters = filters;
+    this.handleSearch(this.search);
+  }
 
+  updateGeography(metadata: ReadonlyMap<number, ArtistGeography>): void {
+    const changed = this.albumFilters.countries.length && (
+      metadata.size !== this.geography.size ||
+      [...metadata].some(([id, artist]) => artist.countryCode !== this.geography.get(id)?.countryCode)
+    );
+    this.geography = metadata;
+    this.geographyAvailable = true;
+    if (changed) this.handleSearch(this.search);
+  }
 
   constructor(private activatedRoute: ActivatedRoute,
               private store: Store,
               private modal: NgbModal,
               private router: Router,
               private publicLinkService: PublicLinkService,
-              private analytics: AnalyticsService) {
+              private readonly albumDetails: AlbumDetailsModal,
+              private readonly host: ElementRef<HTMLElement>) {
     this.loadCrate();
     this.page = Pageable.of(0, DEFAULT_PAGE_SIZE);
 
@@ -69,6 +89,7 @@ export class CrateComponent implements OnInit, OnDestroy {
           this.store.dispatch(loadCrateAlbums({
             crate: this.crate,
             pageable: this.page,
+            search: geographySearch(this.search, this.albumFilters.countries, this.albumFilters.decades),
             sort: toSortParam(this.crateAlbumSort),
           }));
         }
@@ -139,6 +160,7 @@ export class CrateComponent implements OnInit, OnDestroy {
     this.store.dispatch(loadCrateAlbums({
       crate: this.crate,
       pageable: this.page,
+      search: geographySearch(this.search, this.albumFilters.countries, this.albumFilters.decades),
       sort: toSortParam(this.crateAlbumSort),
     }));
   }
@@ -151,10 +173,8 @@ export class CrateComponent implements OnInit, OnDestroy {
     return album.images && album.images.length > 0 ? album.images[0].url : null;
   }
 
-  // https://open.spotify.com/album/2TklWyQdmNHg7d2Xmam8G8?si=660e00a203414f19
-  openAlbum(album: Album) {
-    this.analytics.track({ type: 'album_play', crateId: this.crate?.id, albumId: album.id }, { immediate: true });
-    window.open(`https://open.spotify.com/album/${album.spotifyId}`, '_blank', 'noopener,noreferrer');
+  openAlbum(album: Album): void {
+    this.albumDetails.open(album, this.host.nativeElement, this.geography, this.crate?.id);
   }
 
   removeAlbum($event: MouseEvent, album: Album) {
@@ -174,7 +194,7 @@ export class CrateComponent implements OnInit, OnDestroy {
     this.store.dispatch(reloadCrateAlbums({
       crate: this.crate,
       pageable: this.page,
-      search,
+      search: geographySearch(search, this.albumFilters.countries, this.albumFilters.decades),
       sort: toSortParam(this.crateAlbumSort),
     }));
   }
@@ -185,7 +205,7 @@ export class CrateComponent implements OnInit, OnDestroy {
     this.store.dispatch(reloadCrateAlbums({
       crate: this.crate,
       pageable: this.page,
-      search: this.search,
+      search: geographySearch(this.search, this.albumFilters.countries, this.albumFilters.decades),
       sort: toSortParam(sort),
     }));
   }

@@ -1,3 +1,6 @@
+import { AlbumFiltersComponent } from '../shared/components/album-filters/album-filters.component';
+import { ArtistGeographyComponent } from '../shared/components/artist-geography/artist-geography.component';
+import { ArtistCountriesPipe } from '../shared/components/artist-geography/artist-countries.pipe';
 import { NgModule } from '@angular/core';
 import { CommonModule, NgOptimizedImage } from '@angular/common';
 
@@ -33,6 +36,9 @@ import { CrateSettingsComponent } from './crate-settings/crate-settings.componen
     AutoCategorizeModal
   ],
   imports: [
+    AlbumFiltersComponent,
+    ArtistGeographyComponent,
+    ArtistCountriesPipe,
     CommonModule,
     CrateRoutingModule,
     FormsModule,

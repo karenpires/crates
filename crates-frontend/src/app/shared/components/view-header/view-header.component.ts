@@ -1,4 +1,4 @@
-import { Component, Input, Output, EventEmitter } from '@angular/core';
+import { Component, Input, Output, EventEmitter, TemplateRef } from '@angular/core';
 import { ListType } from '../../model/list-type.model';
 import { AlbumSort } from '../../model/album-sort.model';
 
@@ -23,7 +23,7 @@ export class ViewHeaderComponent {
   @Input() showAuthor: boolean = false;
   @Input() authorName?: string;
   @Input() authorId?: number;
-  @Input() showAutoCategorize: boolean = false;
+  @Input() headerActions?: TemplateRef<unknown>;
   @Input() showSort: boolean = false;
   @Input() sort: AlbumSort;
 
@@ -39,7 +39,6 @@ export class ViewHeaderComponent {
   @Output() shareClick = new EventEmitter<void>();
   @Output() filterChange = new EventEmitter<boolean>();
   @Output() authorClick = new EventEmitter<number>();
-  @Output() autoCategorize = new EventEmitter<void>();
   @Output() sortChange = new EventEmitter<AlbumSort>();
 
   // Expose ListType enum to template
@@ -78,9 +77,6 @@ export class ViewHeaderComponent {
     }
   }
 
-  onAutoCategorize(): void {
-    this.autoCategorize.emit();
-  }
 
   onSortChange(sort: AlbumSort): void {
     this.sortChange.emit(sort);

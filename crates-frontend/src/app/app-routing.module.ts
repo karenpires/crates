@@ -18,10 +18,7 @@ const routes: Routes = [
     path: 'user',
     loadChildren: () => import('./user/user.module').then(m => m.UserModule)
   },
-  {
-    path: 'discover',
-    loadChildren: () => import('./discover/discover.module').then(m => m.DiscoverModule)
-  },
+  { path: 'discover', redirectTo: 'crate/list', pathMatch: 'full' },
   {
     path: 'search',
     loadChildren: () => import('./search/search.module').then(m => m.SearchModule)

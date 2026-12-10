@@ -22,16 +22,8 @@
         </button>
       </div>
 
-      <!-- Auto-Categorize button (for crates) -->
-      <div class="action-buttons" *ngIf="showAutoCategorize || showSyncButton">
-        <button class="btn btn-sm btn-primary auto-categorize-button"
-                *ngIf="showAutoCategorize"
-                (click)="onAutoCategorize()"
-                title="Auto-Organize Library">
-          <i class="bi-stars me-1"></i>
-          <span>Auto-Organize</span>
-        </button>
-
+      <div class="action-buttons" *ngIf="headerActions || showSyncButton">
+        <ng-container *ngTemplateOutlet="headerActions || null"></ng-container>
         <!-- Sync button (for library) -->
         <button class="btn sync-button"
                 *ngIf="showSyncButton"
@@ -71,7 +63,7 @@
         </crates-searchbar>
       </div>
       <div class="toggle-section" *ngIf="showSort || showListToggle">
-        <div class="d-flex align-items-center justify-content-end gap-1">
+        <div class="d-flex align-items-center justify-content-end flex-wrap gap-1">
           <crates-sort-toggle
             *ngIf="showSort"
             [sort]="sort"

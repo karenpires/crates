@@ -18,6 +18,7 @@ import page.crates.security.SpotifyAuthorization;
 import page.crates.service.AlbumService;
 import page.crates.service.CurrentUserService;
 import page.crates.service.LibraryService;
+import page.crates.service.GeographyAlbums;
 import page.crates.service.LibrarySyncService;
 import page.crates.util.DelegatingUserContextRunnable;
 
@@ -40,12 +41,20 @@ public class LibraryController {
     private AlbumService albumService;
     @Resource
     private AlbumMapper albumMapper;
+    @Resource
+    private GeographyAlbums geographyAlbums;
 
     @GetMapping("/albums")
     @SpotifyAuthorization
     Page<Album> getAlbums(@RequestParam(value = "search", required = false) String search,
                           @RequestParam(value = "filters", required = false) List<LibraryAlbumFilter> filters,
                           Pageable pageable) {
+        final var geography = GeographyAlbums.parse(search);
+        if (geography != null || pageable.getSort().isSorted()) {
+            return geographyAlbums.library(currentUserService.getCurrentUser().getId(), geography == null ? new GeographyAlbums.Filter(search) : geography,
+                    filters != null && filters.contains(LibraryAlbumFilter.EXCLUDE_CRATED), pageable)
+                    .map(libraryAlbumMapper::map);
+        }
         return libraryService.searchLibraryAlbums(
                         search,
                         pageable,

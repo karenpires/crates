@@ -36,12 +36,24 @@ export interface SpotifyArtistFull extends SpotifyArtistSimple {
   images?: SpotifyImage[];
 }
 
+export interface SpotifyTrack {
+  id: string | null;
+  name: string;
+  artists?: SpotifyArtistSimple[];
+  disc_number: number;
+  track_number: number;
+  duration_ms: number;
+  explicit: boolean;
+}
+
 export interface SpotifyAlbum {
   id: string;
   href: string;
   name: string;
   popularity?: number;
   release_date: string;
+  album_type?: string;
+  tracks?: SpotifyPaging<SpotifyTrack>;
   release_date_precision: 'year' | 'month' | 'day';
   images?: SpotifyImage[];
   artists?: SpotifyArtistSimple[];
@@ -64,6 +76,7 @@ export interface SpotifyPaging<T> {
   total: number;
   limit: number;
   offset: number;
+  next?: string | null;
 }
 
 export interface SpotifySavedAlbum {
@@ -144,6 +157,8 @@ async function apiGet<T>(accessToken: string, path: string): Promise<T> {
 
 export const spGetCurrentUser = (token: string) => apiGet<SpotifyUserProfile>(token, '/me');
 export const spGetAlbum = (token: string, id: string) => apiGet<SpotifyAlbum>(token, `/albums/${id}`);
+export const spGetAlbumTracks = (token: string, id: string, offset: number) =>
+  apiGet<SpotifyPaging<SpotifyTrack>>(token, `/albums/${id}/tracks?offset=${offset}`);
 export const spGetArtist = (token: string, id: string) => apiGet<SpotifyArtistFull>(token, `/artists/${id}`);
 export const spGetArtists = (token: string, ids: string[]) =>
   apiGet<{ artists: SpotifyArtistFull[] }>(token, `/artists?ids=${ids.join(',')}`);

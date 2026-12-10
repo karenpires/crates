@@ -25,6 +25,7 @@ export interface LibraryState {
   filters: LibraryAlbumFilter[];
   hideCrated: boolean;
   search?: string;
+  sort?: string;
   albumPageable: Pageable;
   listType: ListType;
 }
@@ -59,6 +60,7 @@ const libraryReducer = createReducer(initialState,
       },
       filters: action.filters,
       search: action.search,
+      sort: action.sort ?? state.sort,
       albumPageable: action.pageable
     }
   }),
@@ -94,6 +96,9 @@ const libraryReducer = createReducer(initialState,
         loaded: false,
         error: undefined
       },
+      filters: action.filters,
+      search: action.search,
+      sort: action.sort ?? state.sort,
       albumPageable: action.pageable,
     };
   }),

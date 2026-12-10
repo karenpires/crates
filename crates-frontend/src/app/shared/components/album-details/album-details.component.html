@@ -1,0 +1,55 @@
+<div class="modal-header">
+  <h2 id="album-details-title" class="modal-title h5">{{ album.name }}</h2>
+  <button type="button" class="btn-close btn-close-white" aria-label="Fechar"
+          (click)="activeModal.dismiss()"></button>
+</div>
+<div class="modal-body">
+  <img *ngIf="album.images[0] as cover"
+       class="album-details-cover"
+       [src]="cover.url"
+       [alt]="'Capa de ' + album.name"
+       [style.width.px]="coverWidth">
+  <ng-container *ngIf="{ data: details$ | async } as details">
+    <p class="mb-1">{{ (details.data && details.data !== 'error' ? details.data.artists : albumArtistNames).join(', ') }}</p>
+    <ng-container *ngIf="{ year: (album.releaseDate | date:'yyyy':'UTC'), country: (album.artists | artistCountries:geography) } as metadata">
+      <p *ngIf="metadata.year || metadata.country" class="text-muted small album-release-origin">
+        {{ metadata.year }}<ng-container *ngIf="metadata.year && metadata.country"> · </ng-container>{{ metadata.country }}
+      </p>
+    </ng-container>
+    <p *ngIf="details.data === 'error'" class="mb-0" role="alert">
+      Não foi possível carregar as informações do Spotify.
+    </p>
+    <ng-container *ngIf="(details.data && details.data !== 'error' ? details.data : null) as album">
+      <ol class="list-unstyled mb-0" *ngIf="album.tracks.length; else noTracks">
+        <li class="d-flex align-items-start gap-2 py-2 border-bottom" *ngFor="let track of album.tracks">
+          <span class="text-muted">{{ track.discNumber > 1 ? track.discNumber + '.' : '' }}{{ track.trackNumber }}</span>
+          <div class="flex-grow-1">
+            <a *ngIf="track.id; else trackName"
+               [href]="'https://open.spotify.com/track/' + track.id"
+               target="_blank" rel="noopener noreferrer">{{ track.name }}</a>
+            <ng-template #trackName>{{ track.name }}</ng-template>
+            <span *ngIf="track.explicit" class="badge bg-secondary ms-1">Explícita</span>
+            <div class="text-muted small" *ngIf="track.artists.length">{{ track.artists.join(', ') }}</div>
+          </div>
+          <span class="text-muted">{{ formatTrackDuration(track.durationMs) }}</span>
+        </li>
+      </ol>
+      <ng-template #noTracks><p class="text-muted mb-0">Nenhuma faixa disponível.</p></ng-template>
+    </ng-container>
+    <p *ngIf="details.data === null" class="text-muted mb-0" role="status">
+      Carregando informações do Spotify…
+    </p>
+  </ng-container>
+</div>
+<div class="modal-footer">
+  <button type="button" class="btn btn-outline-light" [class.text-decoration-underline]="hasNotes"
+          [attr.aria-label]="hasNotes ? 'Notas (há uma nota salva)' : 'Notas'" (click)="openNotes()">Notas</button>
+  <small *ngIf="metadataMessage" class="w-100" role="status">{{ metadataMessage }}</small>
+  <button *ngIf="album.id" type="button" class="btn btn-outline-light"
+          [disabled]="refreshingMetadata" (click)="refreshMetadata()">
+    Atualizar metadados
+  </button>
+  <a class="btn btn-outline-light"
+     [href]="'https://open.spotify.com/album/' + album.spotifyId"
+     target="_blank" rel="noopener noreferrer" (click)="onSpotifyPlay()">Abrir no Spotify</a>
+</div>

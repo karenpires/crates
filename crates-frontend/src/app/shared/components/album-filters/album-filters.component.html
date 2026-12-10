@@ -1,0 +1,31 @@
+<section class="px-2 py-2 border-bottom" aria-label="Filtros de álbuns">
+  <div class="row gx-3">
+    <fieldset *ngIf="geographyAvailable" class="col-6">
+      <legend class="small fw-semibold">País</legend>
+      <div class="overflow-auto" style="max-height: 9rem">
+        <label class="d-flex align-items-start gap-2 mb-1" *ngFor="let code of countryOptions">
+          <input #country type="checkbox" class="form-check-input flex-shrink-0" [checked]="filters.countries.includes(code)"
+                 (change)="toggleCountry(code, country.checked)">
+          {{ countryName(code) }}
+        </label>
+        <label class="d-flex align-items-start gap-2">
+          <input #unknown type="checkbox" class="form-check-input flex-shrink-0" [checked]="filters.countries.includes('UNKNOWN')"
+                 (change)="toggleCountry('UNKNOWN', unknown.checked)">
+          País desconhecido
+        </label>
+      </div>
+    </fieldset>
+    <fieldset class="col-6">
+      <legend class="small fw-semibold">Década</legend>
+      <div class="overflow-auto" style="max-height: 9rem">
+        <label class="d-flex align-items-start gap-2 mb-1" *ngFor="let decade of decades">
+          <input #year type="checkbox" class="form-check-input flex-shrink-0" [checked]="filters.decades.includes(decade)"
+                 (change)="toggleDecade(decade, year.checked)">
+          Anos {{ decade }}
+        </label>
+      </div>
+    </fieldset>
+  </div>
+  <button type="button" class="btn btn-outline-light btn-sm mt-2" (click)="clear()"
+          [disabled]="!filters.countries.length && !filters.decades.length">Limpar filtros</button>
+</section>

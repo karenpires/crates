@@ -7,7 +7,7 @@ import { currentUser, requireAuth, type AuthVars } from '../lib/auth';
 import { spotifyAlbumToDto } from '../lib/catalog';
 import { userDto, type UserRow } from '../lib/dto';
 import { pageParams, springPage } from '../lib/page';
-import { getServiceToken, spSearchAlbums } from '../lib/spotify';
+import { getServiceToken, spGetAlbum, spGetAlbumTracks, spSearchAlbums, withUserToken, type SpotifyTrack } from '../lib/spotify';
 import { libraryAlbums, searchUsers, unifiedSearchCrates } from '../lib/user-queries';
 
 export const searchRoutes = new Hono<AuthVars>();
@@ -38,6 +38,39 @@ searchRoutes.get('/', async (c) => {
 
 // AlbumController — GET /v1/album?search=&searchType=GLOBAL|LIBRARY (public in Java)
 export const albumRoutes = new Hono<AuthVars>();
+
+albumRoutes.get('/:id/details', requireAuth, async (c) => {
+  const id = c.req.param('id');
+  if (!/^[A-Za-z0-9]{1,64}$/.test(id)) return c.json({ error: 'Invalid album ID' }, 400);
+
+  const { album, tracks } = await withUserToken(c.env, currentUser(c), async (token) => {
+    const album = await spGetAlbum(token, id);
+    const tracks: SpotifyTrack[] = [];
+    let page = album.tracks;
+    while (page) {
+      tracks.push(...page.items);
+      if (!page.next || page.limit <= 0) break;
+      page = await spGetAlbumTracks(token, id, page.offset + page.limit);
+    }
+    return { album, tracks };
+  });
+
+  return c.json({
+    name: album.name,
+    artists: (album.artists ?? []).map(artist => artist.name),
+    releaseDate: album.release_date,
+    albumType: album.album_type ?? null,
+    tracks: tracks.map(track => ({
+      id: track.id,
+      name: track.name,
+      artists: (track.artists ?? []).map(artist => artist.name),
+      discNumber: track.disc_number,
+      trackNumber: track.track_number,
+      durationMs: track.duration_ms,
+      explicit: track.explicit,
+    })),
+  });
+});
 
 albumRoutes.get('/', requireAuth, async (c) => {
   const { page, size } = pageParams(c.req.query());
