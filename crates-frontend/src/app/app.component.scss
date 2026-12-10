@@ -14,7 +14,7 @@
     "mobile-footer";
   height: 100vh;
   width: 100%;
-  background: var(--bg-black);
+  background: var(--page-background);
   overflow: hidden; /* Prevent any page-level scrolling */
 }
 
@@ -48,7 +48,7 @@
   grid-area: main-content;
   overflow-y: auto;
   overflow-x: hidden;
-  background: var(--bg-black);
+  background: var(--page-background);
   /* Ensure smooth scrolling on mobile */
   -webkit-overflow-scrolling: touch;
   /* Hide scrollbar for clean look */
@@ -85,7 +85,7 @@
 .welcome-container {
   height: 100vh;
   width: 100%;
-  background: var(--bg-black);
+  background: var(--page-background);
 }
 
 /* Desktop adjustments */
@@ -115,7 +115,7 @@
 html, body {
   height: 100%;
   overflow: hidden;
-  background: var(--bg-black);
+  background: var(--page-background);
 }
 
 /* Remove any margin/padding that might interfere */

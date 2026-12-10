@@ -4,6 +4,7 @@
 
 export const environment = {
   authStorageKey: 'crate-token',
+  usageAnalyticsEnabled: false,
   production: false,
   baseUri: 'http://localhost:8980',
   // baseUri: 'http://192.168.1.158:8980'

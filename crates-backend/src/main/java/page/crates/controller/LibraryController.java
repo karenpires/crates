@@ -23,10 +23,14 @@ import page.crates.service.LibrarySyncService;
 import page.crates.util.DelegatingUserContextRunnable;
 
 import java.util.List;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 @RestController
 @RequestMapping(value = "/v1/library")
 public class LibraryController {
+    private final Set<Long> activeSyncs = ConcurrentHashMap.newKeySet();
+
     @Resource
     private LibraryService libraryService;
     @Resource
@@ -79,9 +83,22 @@ public class LibraryController {
     @PostMapping("/sync")
     @SpotifyAuthorization
     void syncLibrary() {
-        librarySyncService.markSyncInProgress();
-        new Thread(new DelegatingUserContextRunnable(() -> {
-            librarySyncService.synchronize();
-        }, currentUserService.getCurrentUser())).start();
+        final var user = currentUserService.getCurrentUser();
+        if (!activeSyncs.add(user.getId())) {
+            return;
+        }
+        try {
+            librarySyncService.markSyncInProgress();
+            new Thread(new DelegatingUserContextRunnable(() -> {
+                try {
+                    librarySyncService.synchronize();
+                } finally {
+                    activeSyncs.remove(user.getId());
+                }
+            }, user)).start();
+        } catch (RuntimeException e) {
+            activeSyncs.remove(user.getId());
+            throw e;
+        }
     }
 }

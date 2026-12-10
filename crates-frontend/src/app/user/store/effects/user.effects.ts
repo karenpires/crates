@@ -15,7 +15,6 @@ import {
 } from '../actions/load-user.actions';
 import { catchError, exhaustMap, map, of, tap } from 'rxjs';
 import { ApiError } from '../../../shared/model/api-error.model';
-import * as LogRocket from 'logrocket';
 
 @Injectable({
   providedIn: 'root'
@@ -27,14 +26,6 @@ export class UserEffects {
       exhaustMap(action => this.userService.getUser()
         .pipe(
           map(user => {
-            // Identify user in LogRocket session
-            LogRocket.identify(user.id.toString(), {
-              name: user.displayName,
-              email: user.email,
-              spotifyId: user.spotifyId,
-              handle: user.handle
-            });
-            
             return loadUserResult({
               response: {
                 data: user,
@@ -63,14 +54,6 @@ export class UserEffects {
       })
         .pipe(
           map(user => {
-            // Update user identity in LogRocket session
-            LogRocket.identify(user.id.toString(), {
-              name: user.displayName,
-              email: user.email,
-              spotifyId: user.spotifyId,
-              handle: user.handle
-            });
-            
             return updateUserProfileResult({
               response: {
                 data: user,

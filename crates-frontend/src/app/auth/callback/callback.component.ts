@@ -1,7 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '../auth.service';
-import { Store } from '@ngrx/store';
 
 @Component({
   selector: 'crate-callback',
@@ -11,8 +10,7 @@ import { Store } from '@ngrx/store';
 export class CallbackComponent implements OnInit {
   constructor(private activatedRoute: ActivatedRoute,
               private authService: AuthService,
-              private router: Router,
-              private store: Store) {
+              private router: Router) {
   }
 
   ngOnInit(): void {
@@ -23,6 +21,9 @@ export class CallbackComponent implements OnInit {
     }
     // AuthService now dispatches loginSuccess action which triggers loadUser via effects
     this.authService.setToken(token);
-    this.router.navigate(['/crate', 'list']);
+    const returnUrl = sessionStorage.getItem('crates-login-return-url');
+    sessionStorage.removeItem('crates-login-return-url');
+    const target = returnUrl?.startsWith('/') && !returnUrl.startsWith('//') ? returnUrl : '/library';
+    this.router.navigateByUrl(target, { replaceUrl: true });
   }
 }

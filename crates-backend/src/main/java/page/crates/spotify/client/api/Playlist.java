@@ -1,5 +1,6 @@
 package page.crates.spotify.client.api;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import page.crates.util.JsonToString;
 
@@ -23,6 +24,7 @@ public class Playlist implements Serializable {
     private Boolean isPublic;
     @JsonProperty("snapshot_id")
     private String snapshotId;
+    @JsonAlias("items")
     private Page<PlaylistTrack> tracks;
     private String type;
     private String uri;

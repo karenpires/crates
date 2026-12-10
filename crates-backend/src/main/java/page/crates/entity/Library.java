@@ -41,6 +41,8 @@ public class Library {
     private Instant createdAt;
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
+    @Column(name = "last_successful_sync_at")
+    private Instant lastSuccessfulSyncAt;
 
 
     @Override

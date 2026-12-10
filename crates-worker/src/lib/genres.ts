@@ -1,15 +1,7 @@
-// Artist genre backfill, shared by the library-sync Workflow and auto-categorize.
-//
-// Java did this two different ways: LibrarySyncServiceImpl fetched one artist per
-// call inline during import, and GenreEnrichmentServiceImpl.backfillArtistGenres did
-// the same one-at-a-time for auto-categorize. Both become batched `GET /artists?ids=`
-// (50 per call) here, per decision 10 in the migration plan.
-
 import type { Env } from '../env';
-import { getServiceToken, spGetArtists } from './spotify';
+import { getServiceToken, spGetArtist, SpotifyApiError } from './spotify';
 
-/** Spotify's /artists endpoint takes at most 50 ids. */
-export const ARTIST_BATCH = 50;
+export const ARTIST_BATCH = 10;
 
 /** D1 allows at most 100 bound parameters per statement; leave room for the LIMIT bind. */
 const ID_CHUNK = 90;
@@ -56,13 +48,20 @@ export async function enrichArtistGenres(
 
   const serviceToken = await getServiceToken(env);
   const byId = new Map(rows.map((a) => [a.spotify_id, a.id]));
-  const res = await spGetArtists(serviceToken, rows.map((a) => a.spotify_id));
+  const artists = await Promise.all(rows.map(async (artist) => {
+    try {
+      return await spGetArtist(serviceToken, artist.spotify_id);
+    } catch (error) {
+      if (error instanceof SpotifyApiError && error.status === 404) return null;
+      throw error;
+    }
+  }));
   const seen = new Set<string>();
   // One D1 batch for all the writes: a Workflow instance has a fixed subrequest
   // budget and every D1 call counts, so per-artist round trips don't scale.
   const stmts: D1PreparedStatement[] = [];
 
-  for (const full of res.artists) {
+  for (const full of artists) {
     if (!full) continue;
     seen.add(full.id);
     const artistId = byId.get(full.id)!;

@@ -4,12 +4,12 @@
   display: flex;
   flex-direction: column;
   height: 100%;
-  background: var(--bg-black);
+  background: var(--page-background);
 }
 
 .crate-header {
   flex-shrink: 0;
-  background: var(--bg-black);
+  background: var(--page-background);
   z-index: 10;
 }
 

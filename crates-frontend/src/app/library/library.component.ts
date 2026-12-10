@@ -20,6 +20,7 @@ import {
   selectLibrary, selectLibraryListType,
   selectLibraryLoaded,
   selectLibraryLoading,
+  selectLibraryError,
   selectSelectedAlbums,
   selectSelectedAlbumCount,
   selectHasSelectedAlbums
@@ -27,7 +28,7 @@ import {
 import { clearAlbumSelection, toggleAlbumSelection } from './store/actions/album-selection.action';
 import { loadLibrary, syncLibrary } from './store/actions/sync.actions';
 import { addAlbumsToCrate } from '../crate/store/actions/crate-album.actions';
-import { Library, LibraryState } from './shared/model/library.model';
+import { Library, isLibrarySyncActive, isLibrarySyncFailed } from './shared/model/library.model';
 import { hideCratedAlbums, showCratedAlbums, toggleListType } from './store/actions/library-option.actions';
 import { ListType } from '../shared/model/list-type.model';
 import * as NavigationActions from '../shared/store/actions/navigation.actions';
@@ -50,6 +51,7 @@ export class LibraryComponent implements OnInit, OnDestroy, AfterViewInit {
   library$: Observable<Library>;
   libraryLoaded$: Observable<boolean>;
   libraryLoading$: Observable<boolean>;
+  libraryError$ = this.store.select(selectLibraryError);
   libraryListType: ListType;
   search: string;
   geographyAvailable = false;
@@ -87,7 +89,8 @@ export class LibraryComponent implements OnInit, OnDestroy, AfterViewInit {
   pullDistance = 0;
   startY = 0;
 
-  LibraryState = LibraryState;
+  isLibrarySyncActive = isLibrarySyncActive;
+  isLibrarySyncFailed = isLibrarySyncFailed;
   ListType = ListType;
 
   constructor(private readonly albumDetails: AlbumDetailsModal,

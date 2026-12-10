@@ -4,10 +4,10 @@ import { Pageable } from '../../../shared/model/pageable.model';
 import { AlbumDetails } from '../model/album-details.model';
 import { Album } from '../model/album.model';
 import { Page } from '../../../shared/model/page.model';
-import { first, map, mergeMap, Observable, tap, timeout, timer } from 'rxjs';
+import { catchError, exhaustMap, first, map, Observable, of, switchMap, throwError, timeout, timer } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 import { LibraryAlbumFilter } from '../model/library-album-filter.enum';
-import { Library, LibraryState } from '../model/library.model';
+import { Library, isLibrarySyncActive } from '../model/library.model';
 
 @Injectable({
   providedIn: 'root'
@@ -56,29 +56,22 @@ export class LibraryService {
 
   getLibrary(): Observable<Library> {
     return this.http.get(`${environment.baseUri}/v1/library`).pipe(
-      map(response => Object.assign(new Library(), response) as Library)
+      map(response => Object.assign(new Library(), response) as Library),
+      catchError(error => error.status === 404 ? of(null) : throwError(() => error))
     );
   }
 
   synchronize(): Observable<Library> {
     const sync$ = this.http.post(`${environment.baseUri}/v1/library/sync`, undefined);
-    return sync$.pipe(mergeMap(() => this.pollLibrary()));
+    return sync$.pipe(timeout(15_000), switchMap(() => this.pollLibrary()));
   }
 
-  private pollLibrary(): Observable<Library> {
+  pollLibrary(): Observable<Library> {
     const load$ = this.getLibrary();
     return timer(0, 1000).pipe(
-      mergeMap(() => load$),
-      first(library =>
-        library.state === LibraryState.Updated ||
-        library.state === LibraryState.ImportingAfterFirstPage ||
-        library.state === LibraryState.UpdateFailed),
-      tap(library => {
-        if (library.state === LibraryState.UpdateFailed) {
-          throw new Error('Library Update Failed');
-        }
-      }),
-      timeout(120000)
+      exhaustMap(() => load$),
+      first(library => !!library && !isLibrarySyncActive(library.state)),
+      timeout(120_000)
     )
   }
 }

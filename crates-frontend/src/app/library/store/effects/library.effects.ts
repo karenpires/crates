@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { Actions, createEffect, ofType } from '@ngrx/effects';
 import { LibraryService } from '../../shared/services/library.service';
 import { loadAlbums, loadAlbumsResult, reloadAlbums, triggerInfiniteScroll } from '../actions/load-albums.actions';
-import { catchError, exhaustMap, filter, map, of, Subject, switchMap, tap, withLatestFrom } from 'rxjs';
+import { catchError, exhaustMap, filter, map, of, switchMap, withLatestFrom } from 'rxjs';
 import { ApiError } from '../../../shared/model/api-error.model';
 import { loadLibrary, loadLibraryResult, syncLibrary, syncLibraryResult } from '../actions/sync.actions';
 import {
@@ -15,6 +15,7 @@ import {
 import { Store } from '@ngrx/store';
 import { removeAlbumFromCrateResult } from '../../../crate/store/actions/crate-album.actions';
 import { Pageable } from '../../../shared/model/pageable.model';
+import { isLibrarySyncActive, isLibrarySyncFailed } from '../../shared/model/library.model';
 import { LibraryAlbumFilter } from '../../shared/model/library-album-filter.enum';
 
 @Injectable({
@@ -53,9 +54,11 @@ export class LibraryEffects {
 
   syncLibrary$ = createEffect(() =>
     this.actions$.pipe(
-      ofType(syncLibrary),
+      ofType(syncLibrary, loadLibraryResult),
+      filter(action => action.type === syncLibrary.type ||
+        (action.response.success && isLibrarySyncActive(action.response.data?.state))),
       exhaustMap(action =>
-        this.libraryService.synchronize().pipe(
+        (action.type === syncLibrary.type ? this.libraryService.synchronize() : this.libraryService.pollLibrary()).pipe(
           map(library => syncLibraryResult({
             response: {
               data: library,
@@ -77,7 +80,7 @@ export class LibraryEffects {
   syncLibraryResult$ = createEffect(() =>
     this.actions$.pipe(
       ofType(syncLibraryResult),
-      filter(action => !!action.response.success),
+      filter(action => action.response.success && !isLibrarySyncFailed(action.response.data.state)),
       withLatestFrom(
         this.store.select(selectLibraryFilters),
         this.store.select(selectLibrarySearch),
@@ -148,5 +151,4 @@ export class LibraryEffects {
               private store: Store) {
   }
 
-  private syncPollingUntil$ = new Subject<boolean>();
 }

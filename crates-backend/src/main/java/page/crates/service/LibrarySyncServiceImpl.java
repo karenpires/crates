@@ -18,7 +18,9 @@ import page.crates.spotify.client.Spotify;
 import page.crates.spotify.client.api.LibraryAlbum;
 import page.crates.util.SystemTimeFacade;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 
 @Service
 @Slf4j
@@ -81,24 +83,26 @@ public class LibrarySyncServiceImpl implements LibrarySyncService {
         Library library = libraryService.findOrCreateLibrary(user);
         final Context context = Context.forToken(user.getToken().getAccessToken());
         try {
-            // first remove stuff that's getting nuked.
-            if (ArrayUtils.isEmpty(options) || !Arrays.asList(options).contains(LibrarySyncOption.FIRST_SYNC)) {
-                Pageable pageable = PageRequest.of(0, 20, Sort.by(Sort.Direction.DESC, "createdAt"));
-                Page<page.crates.entity.LibraryAlbum> libraryAlbumPage;
-                do {
-                    libraryAlbumPage = libraryAlbumService.findByUser(user, pageable);
-                    libraryPageSyncService.processRemovals(libraryAlbumPage, user, context);
-                    pageable = pageable.next();
-                } while (libraryAlbumPage.hasNext());
-            }
-            // then do the slow part
             Pageable pageable = PageRequest.of(0, 25);
             Page<LibraryAlbum> albumPage;
             do {
                 albumPage = spotify.getSavedLibraryAlbums(context, pageable);
-                libraryPageSyncService.processPage(albumPage, user, library);
+                libraryPageSyncService.processPage(albumPage, user);
                 pageable = pageable.next();
             } while (albumPage.hasNext());
+
+            if (ArrayUtils.isEmpty(options) || !Arrays.asList(options).contains(LibrarySyncOption.FIRST_SYNC)) {
+                // Read every membership response before changing the active library.
+                List<page.crates.entity.LibraryAlbum> removed = new ArrayList<>();
+                pageable = PageRequest.of(0, 40, Sort.by("id"));
+                Page<page.crates.entity.LibraryAlbum> existingPage;
+                do {
+                    existingPage = libraryAlbumService.findByUser(user, pageable);
+                    removed.addAll(libraryPageSyncService.findRemovals(existingPage, user, context));
+                    pageable = pageable.next();
+                } while (existingPage.hasNext());
+                libraryPageSyncService.archiveRemoved(removed);
+            }
         } catch (Exception e) {
             log.error("failed to synchronize library for user {} -- {}: {}",
                       user.getSpotifyId(), e.getClass().getName(), e.getMessage(), e);
@@ -107,7 +111,8 @@ public class LibrarySyncServiceImpl implements LibrarySyncService {
             return library;
         }
         library.setState(getSuccessState(options));
-        library.setUpdatedAt(systemTimeFacade.now());
+        library.setLastSuccessfulSyncAt(systemTimeFacade.now());
+        library.setUpdatedAt(library.getLastSuccessfulSyncAt());
         library = libraryService.save(library);
         return library;
     }

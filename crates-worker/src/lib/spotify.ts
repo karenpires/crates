@@ -160,17 +160,36 @@ export const spGetAlbum = (token: string, id: string) => apiGet<SpotifyAlbum>(to
 export const spGetAlbumTracks = (token: string, id: string, offset: number) =>
   apiGet<SpotifyPaging<SpotifyTrack>>(token, `/albums/${id}/tracks?offset=${offset}`);
 export const spGetArtist = (token: string, id: string) => apiGet<SpotifyArtistFull>(token, `/artists/${id}`);
-export const spGetArtists = (token: string, ids: string[]) =>
-  apiGet<{ artists: SpotifyArtistFull[] }>(token, `/artists?ids=${ids.join(',')}`);
-export const spSearchAlbums = (token: string, query: string, offset: number, limit: number) =>
-  apiGet<{ albums: SpotifyPaging<SpotifyAlbum> }>(
-    token,
-    `/search?q=${encodeURIComponent(query)}&type=album&offset=${offset}&limit=${limit}`,
-  );
+export async function spSearchAlbums(token: string, query: string, offset: number, limit: number) {
+  const items: SpotifyAlbum[] = [];
+  let total = 0;
+  while (items.length < limit && offset <= 1000) {
+    const size = Math.min(10, limit - items.length);
+    const { albums } = await apiGet<{ albums: SpotifyPaging<SpotifyAlbum> }>(
+      token, `/search?q=${encodeURIComponent(query)}&type=album&offset=${offset}&limit=${size}`,
+    );
+    items.push(...albums.items);
+    total = Math.min(albums.total, 1010);
+    offset += albums.items.length;
+    if (albums.items.length < size || offset >= total) break;
+  }
+  return { albums: { items, total } };
+}
 export const spGetSavedAlbums = (token: string, offset: number, limit: number) =>
   apiGet<SpotifyPaging<SpotifySavedAlbum>>(token, `/me/albums?offset=${offset}&limit=${limit}`);
-export const spLibraryContains = (token: string, ids: string[]) =>
-  apiGet<boolean[]>(token, `/me/albums/contains?ids=${ids.join(',')}`);
+export const LIBRARY_CONTAINS_LIMIT = 40;
+
+export async function spLibraryContains(token: string, ids: string[]): Promise<boolean[]> {
+  if (ids.length < 1 || ids.length > LIBRARY_CONTAINS_LIMIT) {
+    throw new Error('Invalid Spotify library membership batch size');
+  }
+  const uris = ids.map((id) => `spotify:album:${id}`).join(',');
+  const result = await apiGet<unknown>(token, `/me/library/contains?${new URLSearchParams({ uris })}`);
+  if (!Array.isArray(result) || result.length !== ids.length || result.some((value) => typeof value !== 'boolean')) {
+    throw new Error('Spotify returned an incomplete library membership response');
+  }
+  return result;
+}
 
 // ---- user-context calls with refresh-on-401 (port of SpotifyImpl.executeWithRetry) ----
 

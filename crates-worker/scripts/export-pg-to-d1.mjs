@@ -287,8 +287,8 @@ async function main() {
   emitTable('crate_album', ['id', 'crate_id', 'album_id', 'created_at'],
     await q('SELECT id, crate_id, album_id, created_at FROM crate_album'));
 
-  emitTable('library', ['id', 'spotify_user_id', 'state', 'created_at', 'updated_at'],
-    await q('SELECT id, spotify_user_id, state, created_at, updated_at FROM library'));
+  emitTable('library', ['id', 'spotify_user_id', 'state', 'created_at', 'updated_at', 'last_successful_sync_at'],
+    await q('SELECT id, spotify_user_id, state, created_at, updated_at, last_successful_sync_at FROM library'));
 
   emitTable(
     'library_album',

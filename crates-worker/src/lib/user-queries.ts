@@ -192,6 +192,7 @@ export interface LibraryRow {
   state: string;
   created_at: number | null;
   updated_at: number | null;
+  last_successful_sync_at: number | null;
 }
 
 export async function findLibraryByUserId(db: D1Database, userId: number): Promise<LibraryRow | null> {
@@ -219,5 +220,6 @@ export function libraryDto(row: LibraryRow, user: UserRow) {
     state: row.state,
     createdAt: iso(row.created_at),
     updatedAt: iso(row.updated_at),
+    lastSuccessfulSyncAt: iso(row.last_successful_sync_at),
   };
 }

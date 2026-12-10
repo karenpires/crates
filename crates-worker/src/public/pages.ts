@@ -5,7 +5,7 @@
 
 import { html, raw } from 'hono/html';
 import type { CrateAlbumDto, CrateDto } from '../lib/dto';
-import { baseLayout, jsStr, navbarSimple, footerCta, analyticsScripts, metaTags, stylesheets, safeJson, type Meta } from './layout';
+import { baseLayout, jsStr, navbarSimple, footerCta, metaTags, stylesheets, safeJson, type Meta } from './layout';
 
 const formatDateShort = (isoDate: string | null): string =>
   isoDate
@@ -36,7 +36,6 @@ export const homePage = (featuredCrates: FeaturedCrate[]) => {
   return html`<!DOCTYPE html>
 <html lang="en" data-bs-theme="dark">
 <head>
-${analyticsScripts}
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 ${metaTags(meta)}
@@ -697,7 +696,6 @@ export const cratePage = ({ user, crate, albums, hasMore, totalAlbums, ogURL }: 
   return html`<!DOCTYPE html>
 <html lang="en" data-bs-theme="dark">
 <head>
-${analyticsScripts}
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 ${metaTags(meta)}

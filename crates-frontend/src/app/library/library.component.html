@@ -1,63 +1,81 @@
-<!-- Initial Library Import -->
-<div class="import-prompt" *ngIf="!(libraryLoading$ | async) && !(libraryLoaded$ | async)">
-  <div class="text-center p-4">
-    <button class="btn btn-outline-light"
-            (click)="syncLibrary()"
-            *ngIf="!(libraryLoading$ | async)">
+<ng-container *ngIf="{ library: library$ | async, loading: libraryLoading$ | async,
+                       loaded: libraryLoaded$ | async, error: libraryError$ | async,
+                       albums: albums$ | async, albumsLoading: albumsLoading$ | async } as status">
+  <div class="import-prompt text-center p-4"
+       *ngIf="status.loaded && !status.library && !status.loading && !status.error
+              && !status.albumsLoading && !status.albums?.length">
+    <button class="btn btn-outline-light" type="button" (click)="syncLibrary()">
       Import Your Spotify Library
     </button>
   </div>
-</div>
+  <p class="text-center p-4 mb-0" role="status" *ngIf="status.loading && !status.library && !status.albums?.length">
+    Carregando a biblioteca…
+  </p>
+  <div class="text-center p-4" *ngIf="status.error && !status.library && !status.albums?.length">
+    <p role="alert">Não foi possível atualizar o estado da biblioteca.</p>
+    <button class="btn btn-outline-light" type="button" (click)="status.loaded ? syncLibrary() : loadAlbums()">Tentar novamente</button>
+  </div>
 
-<!-- Main Library Layout -->
-<div *ngIf="library$ | async as library" [class.selection-active]="albumsSelected$ | async">
-  <crates-view-layout class="grid-aligned-header"
-    title="LIBRARY"
-    [showSearch]="true"
-    searchPlaceholder="Filtrar por álbum, artista ou ano…"
-    [showListToggle]="true"
-    [showSort]="true"
-    [sort]="albumSort"
-    [listType]="libraryListType"
-    [showSyncButton]="true"
-    [syncDisabled]="library.state === LibraryState.Importing || library.state === LibraryState.Updating"
-    [syncLoading]="library.state === LibraryState.Importing || library.state === LibraryState.Updating"
-    [showFilters]="true"
-    [headerActions]="libraryActions"
-    [hideCrated]="hideCrated"
-    hideCratedLabel="Hide albums already in crates"
-    (search)="handleSearch($event)"
-    (sortChange)="changeSort($event)"
-    (listTypeToggle)="toggleLibraryListType($event)"
-    (sync)="syncLibrary()"
-    (filterChange)="onFilterChange($event)">
-    
-    <crates-album-filters *ngIf="filtersOpen"
-      [filters]="albumFilters" [geography]="geography" [geographyAvailable]="geographyAvailable"
-      (filtersChange)="changeAlbumFilters($event)">
-    </crates-album-filters>
-
-    <crates-artist-geography
-      (metadata)="updateGeography($event)">
-    </crates-artist-geography>
-
-    <crates-list-content
-      [items]="albums$ | async"
+  <div *ngIf="status.library || status.albums?.length" [class.selection-active]="albumsSelected$ | async">
+    <crates-view-layout class="grid-aligned-header"
+      title="LIBRARY"
+      [showSearch]="true"
+      searchPlaceholder="Filtrar por álbum, artista ou ano…"
+      [showListToggle]="true"
+      [showSort]="true"
+      [sort]="albumSort"
       [listType]="libraryListType"
-      [loading]="albumsLoading$ | async"
-      [hasNextPage]="hasNextPage$ | async"
-      [gridItemTemplate]="albumGridItem"
-      [listItemTemplate]="albumListItem"
-      [showLoadMore]="true"
-      [showEmptyState]="!!search || !!albumFilters.countries.length || !!albumFilters.decades.length"
-      emptyStateTitle="Nenhum álbum encontrado"
-      emptyStateMessage="Experimente outro nome, artista ou ano."
-      (itemClick)="onAlbumClick($event)"
-      (loadMore)="loadMore()">
-    </crates-list-content>
-    
-  </crates-view-layout>
-</div>
+      [showSyncButton]="true"
+      [syncDisabled]="status.loading || isLibrarySyncActive(status.library?.state)"
+      [syncLoading]="status.loading || isLibrarySyncActive(status.library?.state)"
+      [showFilters]="true"
+      [headerActions]="libraryActions"
+      [hideCrated]="hideCrated"
+      hideCratedLabel="Hide albums already in crates"
+      (search)="handleSearch($event)"
+      (sortChange)="changeSort($event)"
+      (listTypeToggle)="toggleLibraryListType($event)"
+      (sync)="syncLibrary()"
+      (filterChange)="onFilterChange($event)">
+
+      <p class="small mb-2" *ngIf="status.library?.lastSuccessfulSyncAt as lastSync">
+        Última sincronização bem-sucedida:
+        <time [attr.datetime]="lastSync">{{ lastSync | date:'dd/MM/yyyy HH:mm' }}</time>
+      </p>
+      <div class="alert alert-warning d-flex flex-wrap align-items-center gap-2"
+           *ngIf="status.error || isLibrarySyncFailed(status.library?.state)">
+        <span role="alert">Não foi possível concluir a sincronização com o Spotify. Os álbuns locais continuam disponíveis.</span>
+        <button class="btn btn-sm btn-outline-dark" type="button"
+                [disabled]="status.loading" (click)="syncLibrary()">Tentar novamente</button>
+      </div>
+
+      <crates-album-filters *ngIf="filtersOpen"
+        [filters]="albumFilters" [geography]="geography" [geographyAvailable]="geographyAvailable"
+        (filtersChange)="changeAlbumFilters($event)">
+      </crates-album-filters>
+
+      <crates-artist-geography
+        (metadata)="updateGeography($event)">
+      </crates-artist-geography>
+
+      <crates-list-content
+        [items]="status.albums"
+        [listType]="libraryListType"
+        [loading]="status.albumsLoading"
+        [hasNextPage]="hasNextPage$ | async"
+        [gridItemTemplate]="albumGridItem"
+        [listItemTemplate]="albumListItem"
+        [showLoadMore]="true"
+        [showEmptyState]="!!search || !!albumFilters.countries.length || !!albumFilters.decades.length"
+        emptyStateTitle="Nenhum álbum encontrado"
+        emptyStateMessage="Experimente outro nome, artista ou ano."
+        (itemClick)="onAlbumClick($event)"
+        (loadMore)="loadMore()">
+      </crates-list-content>
+
+    </crates-view-layout>
+  </div>
+</ng-container>
 
 <!-- Selection Footer -->
 <footer class="selection-footer" *ngIf="editing && (albumsSelected$ | async)">

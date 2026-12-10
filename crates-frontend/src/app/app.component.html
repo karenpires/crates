@@ -1,27 +1,21 @@
-<div class="app-container" *ngIf="loggedIn$ | async">
-  <!-- User Header (always visible at top) -->
-  <div class="user-header-section">
-    <crates-user-header 
-      *ngIf="userLoaded$ | async"
-      [user]="user$ | async"
-      (logout)="logout()">
-    </crates-user-header>
-  </div>
+<ng-container *ngIf="{ loggedIn: loggedIn$ | async } as session">
+  <div [class.app-container]="session.loggedIn" [class.welcome-container]="!session.loggedIn">
+    <div class="user-header-section" *ngIf="session.loggedIn">
+      <crates-user-header
+        *ngIf="userLoaded$ | async"
+        [user]="user$ | async"
+        (logout)="logout()">
+      </crates-user-header>
+    </div>
 
-  <!-- Main Content Area (scrollable) -->
-  <div class="main-content-section">
-    <div class="main-content-container">
-      <router-outlet></router-outlet>
+    <div [class.main-content-section]="session.loggedIn">
+      <div [class.main-content-container]="session.loggedIn">
+        <router-outlet></router-outlet>
+      </div>
+    </div>
+
+    <div class="mobile-footer-section" *ngIf="session.loggedIn">
+      <crates-mobile-footer></crates-mobile-footer>
     </div>
   </div>
-
-  <!-- Mobile Footer (always visible at bottom on mobile) -->
-  <div class="mobile-footer-section">
-    <crates-mobile-footer></crates-mobile-footer>
-  </div>
-</div>
-
-<!-- Login/Welcome state for non-authenticated users -->
-<div class="welcome-container" *ngIf="!(loggedIn$ | async)">
-  <router-outlet></router-outlet>
-</div>
+</ng-container>

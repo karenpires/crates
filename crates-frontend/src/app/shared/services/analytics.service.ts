@@ -24,6 +24,7 @@ export class AnalyticsService {
   private queue: AnalyticsEvent[] = [];
 
   constructor(private authService: AuthService) {
+    if (!environment.usageAnalyticsEnabled) return;
     setInterval(() => this.flush(), FLUSH_INTERVAL_MS);
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'hidden') this.flush();
@@ -32,12 +33,13 @@ export class AnalyticsService {
   }
 
   track(event: AnalyticsEvent, opts: { immediate?: boolean } = {}): void {
-    if (!this.authService.getToken()) return;
+    if (!environment.usageAnalyticsEnabled || !this.authService.getToken()) return;
     this.queue.push(event);
     if (opts.immediate || this.queue.length >= MAX_BATCH) this.flush();
   }
 
   flush(): void {
+    if (!environment.usageAnalyticsEnabled) return;
     const token = this.authService.getToken();
     if (!token || this.queue.length === 0) return;
     const events = this.queue.splice(0, MAX_BATCH);
