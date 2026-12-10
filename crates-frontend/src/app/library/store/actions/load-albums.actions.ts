@@ -10,6 +10,7 @@ export const loadAlbums = createAction(
   props<{
     pageable: Pageable,
     search?: string,
+    sort?: string,
     filters: LibraryAlbumFilter[]
   }>());
 export const loadAlbumsResult = createAction(
@@ -21,6 +22,7 @@ export const reloadAlbums = createAction(
   props<{
     pageable: Pageable,
     search?: string,
+    sort?: string,
     filters: LibraryAlbumFilter[]
   }>());
 

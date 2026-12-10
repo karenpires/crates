@@ -12,6 +12,7 @@ export const selectAlbumsHasNextPage = createSelector(selectLibraryState, state 
 export const selectAlbumPageable = createSelector(selectLibraryState, state => state.albumPageable);
 
 export const selectLibraryFilters = createSelector(selectLibraryState, state => state.filters);
+export const selectLibrarySort = createSelector(selectLibraryState, state => state.sort);
 export const selectLibrarySearch = createSelector(selectLibraryState, state => state.search);
 
 export const selectLibrary = createSelector(selectLibraryState, state => state.library.value);

@@ -36,3 +36,19 @@ The demo builds to `dist/crates-demo` and serves its own fixture API. Its sessio
 is simulated, and edits are kept in memory per browser session until the server
 restarts. Fictional playlists appear as themed crates in the existing album UI.
 Use the regular `yarn start` and `yarn build:prod` commands for the normal app.
+
+### MusicBrainz preview
+
+The demo includes one real album, Radiohead's **OK Computer**. Its cover and
+album ID come from [Spotify](https://open.spotify.com/album/7dxKtc08dYeRVHt3p9CZJn);
+the artist's Spotify relationship, MBID and country (GB) are recorded in
+[MusicBrainz](https://musicbrainz.org/artist/a74b1b7f-71a5-4011-9441-d0b5e4122711).
+Track titles and durations come from the [1997 MusicBrainz release](https://musicbrainz.org/release/1834eae1-741b-3c03-9ca5-0df3decb43ea).
+The preview serves this fixture locally, and corrections last only for the demo
+session. It never queues MusicBrainz requests.
+
+The Spring backend uses the PostgreSQL migration and a rate-limited background
+worker. Set `MUSICBRAINZ_USER_AGENT` to the deployed app name/version and contact
+address if overriding the default. Set `EXTERNAL_MUSICBRAINZ_GEOGRAPHY_ENABLED=false`
+to pause background enrichment. The existing Cloudflare Worker/D1 deployment
+does not expose the geography endpoints.

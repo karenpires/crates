@@ -24,7 +24,8 @@
   align-items: center;
   justify-content: space-between;
   padding: 0 0 0.25rem 0;
-  gap: 1rem;
+  gap: 0.5rem;
+  flex-wrap: wrap;
 }
 
 .filter-row {
@@ -56,10 +57,11 @@
 
 .search-section {
   flex: 1;
+  min-width: min(100%, 10rem);
 }
 
 .toggle-section {
-  flex-shrink: 0;
+  max-width: 100%;
 }
 
 /* Modern Refresh Button */
@@ -113,39 +115,6 @@
 @keyframes spin {
   from { transform: rotate(0deg); }
   to { transform: rotate(360deg); }
-}
-
-/* Auto-Categorize Button */
-.auto-categorize-button {
-  background: #000000 !important;
-  border: 1px solid rgba(255, 255, 255, 0.2) !important;
-  color: white !important;
-  border-radius: var(--radius-md) !important;
-  height: 28px;
-  padding: 0 0.5rem;
-  margin-bottom: 0.5rem;
-  font-size: 0.75rem;
-  font-weight: 600;
-  display: flex;
-  align-items: center;
-  transition: var(--transition);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
-
-  i {
-    color: white;
-    font-size: 0.875rem;
-  }
-}
-
-.auto-categorize-button:hover {
-  background: #1a1a1a !important;
-  border-color: rgba(255, 255, 255, 0.3) !important;
-  transform: translateY(-2px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
-}
-
-.auto-categorize-button:active {
-  transform: translateY(0);
 }
 
 /* Filter Section */

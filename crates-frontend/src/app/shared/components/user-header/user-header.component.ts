@@ -62,10 +62,6 @@ export class UserHeaderComponent implements OnDestroy {
     this.navigateToTab(Tab.Library);
   }
 
-  navigateToDiscover(): void {
-    this.navigateToTab(Tab.Discover);
-  }
-
   navigateToSettings(): void {
     this.router.navigate(['/user/profile/settings']);
   }

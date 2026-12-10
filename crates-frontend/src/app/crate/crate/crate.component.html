@@ -2,7 +2,7 @@
   <div class="crate-layout">
     
     <!-- Fixed Crate Header -->
-    <div class="crate-header">
+    <div class="crate-header grid-aligned-header">
       <crates-view-header
         [title]="crate.name"
         [description]="crate.description"
@@ -11,6 +11,7 @@
         [showListToggle]="true"
         [listType]="crateListType"
         [showSort]="true"
+        [headerActions]="crateActions"
         [sort]="crateAlbumSort"
         [showShare]="shouldShowShareButton()"
         [showSettings]="isCurrentUserCrate()"
@@ -28,12 +29,23 @@
 
     <!-- Scrollable Crate Content -->
     <div class="crate-content">
+      <crates-album-filters *ngIf="filtersOpen"
+      [filters]="albumFilters" [geography]="geography" [geographyAvailable]="geographyAvailable"
+      (filtersChange)="changeAlbumFilters($event)">
+    </crates-album-filters>
+
+    <crates-artist-geography [crateId]="crate.id"
+        (metadata)="updateGeography($event)">
+      </crates-artist-geography>
+
       <crates-list-content
         [items]="albums"
         [listType]="crateListType"
         [loading]="loading$ | async"
         [hasNextPage]="hasNextPage$ | async"
         [showLoadMore]="true"
+        [showEmptyState]="!!albumFilters.countries.length || !!albumFilters.decades.length"
+        emptyStateTitle="Nenhum álbum para estes filtros"
         [gridItemTemplate]="albumGridItem"
         [listItemTemplate]="albumListItem"
         (itemClick)="openAlbum($event)"
@@ -46,7 +58,9 @@
 
 <!-- Grid Item Template -->
 <ng-template #albumGridItem let-album>
-  <div class="album-card-container m-2" (click)="openAlbum(album)">
+  <div class="album-card-container m-2" role="button" tabindex="0"
+       (keydown.enter)="openAlbum(album)" (keydown.space)="$event.preventDefault(); openAlbum(album)"
+       (click)="openAlbum(album)">
     <div class="card artwork-card album-card disable-select">
       <div class="album-image-container">
         <img class="album-image" [src]="getAlbumImageUrl(album)" alt="{{ album.name }} artwork" *ngIf="getAlbumImageUrl(album)"/>
@@ -61,7 +75,12 @@
       </div>
       <div class="card-body px-0 py-2">
         <h6 class="card-title text-white mb-1 fw-bold album-title">{{ album.name }}</h6>
-        <p class="card-text text-white-50 small mb-0">{{ getArtistNames(album) }}</p>
+        <p class="card-text text-white-50 small mb-0">
+          {{ getArtistNames(album) }}<ng-container *ngIf="album.releaseDate"> · {{ album.releaseDate | date:'yyyy' }}</ng-container>
+        </p>
+        <div class="small text-muted" *ngIf="album.artists | artistCountries:geography as countries">
+          {{ countries }}
+        </div>
       </div>
     </div>
   </div>
@@ -69,8 +88,8 @@
 
 <!-- List Item Template -->
 <ng-template #albumListItem let-album>
-  <div class="list-album-row"
-       (click)="openAlbum(album)">
+  <div class="list-album-row" role="button" tabindex="0"
+       (keydown.enter)="openAlbum(album)" (keydown.space)="$event.preventDefault(); openAlbum(album)">
     <div class="flex-shrink-0">
       <img class="list-album-image"
            [src]="getAlbumImageUrl(album)"
@@ -82,7 +101,10 @@
     </div>
     <div class="flex-grow-1">
       <h6 class="list-album-title">{{ album.name }}</h6>
-      <p class="list-album-artist">{{ getArtistNames(album) }}</p>
+      <p class="list-album-artist">
+        {{ getArtistNames(album) }}<ng-container *ngIf="album.releaseDate"> · {{ album.releaseDate | date:'yyyy' }}</ng-container>
+        <ng-container *ngIf="album.artists | artistCountries:geography as countries"> · {{ countries }}</ng-container>
+      </p>
     </div>
     <div class="flex-shrink-0">
       <div class="list-close-button"
@@ -92,4 +114,12 @@
       </div>
     </div>
   </div>
+</ng-template>
+<ng-template #crateActions>
+  <button type="button" class="btn btn-outline-primary btn-sm"
+          [class.active]="filtersOpen || albumFilters.countries.length || albumFilters.decades.length"
+          [attr.aria-expanded]="filtersOpen" aria-label="Filtrar álbuns" title="Filtrar álbuns"
+          (click)="filtersOpen = !filtersOpen">
+    <i class="bi bi-funnel" aria-hidden="true"></i>
+  </button>
 </ng-template>

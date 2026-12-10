@@ -5,7 +5,7 @@ import { Hono } from 'hono';
 import { currentUser, requireAuth, type AuthVars } from '../lib/auth';
 import { spotifyAlbumToDto } from '../lib/catalog';
 import type { AlbumDto } from '../lib/dto';
-import { pageParams, springPage } from '../lib/page';
+import { pageParams, releaseDecadeFilter, springPage } from '../lib/page';
 import { getServiceToken, spSearchAlbums } from '../lib/spotify';
 import { findLibraryByUserId, findOrCreateLibrary, libraryAlbums, libraryDto } from '../lib/user-queries';
 
@@ -22,16 +22,17 @@ libraryRoutes.get('/', async (c) => {
 
 // GET /v1/library/albums?search=&filters=EXCLUDE_CRATED
 libraryRoutes.get('/albums', async (c) => {
-  const { page, size } = pageParams(c.req.query());
-  const search = c.req.query('search')?.trim() || undefined;
+  const { page, size, sort } = pageParams(c.req.query());
+  const { search, decades } = releaseDecadeFilter(c.req.query('search'));
   const filters = c.req.queries('filters') ?? [];
   const excludeCrated = filters.some((f) => f.split(',').includes('EXCLUDE_CRATED'));
   const { albums, total } = await libraryAlbums(c.env.DB, currentUser(c).id, {
     page,
     size,
-    sort: null,
+    sort,
     search,
     excludeCrated,
+    decades,
   });
   return c.json(springPage(albums, page, size, total));
 });

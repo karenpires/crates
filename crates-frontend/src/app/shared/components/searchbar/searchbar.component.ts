@@ -24,7 +24,7 @@ export class SearchbarComponent implements OnInit, OnDestroy {
       this.searchTerm = this.value;
     }
 
-    fromEvent(this.searchInput.nativeElement, 'keyup').pipe(
+    fromEvent(this.searchInput.nativeElement, 'input').pipe(
       debounceTime(300), // Set the debounce time in milliseconds
       map((event: any) => event.target.value), // Map the event to the input value
       tap(value => {

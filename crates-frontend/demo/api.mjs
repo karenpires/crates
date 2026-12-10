@@ -1,4 +1,4 @@
-import { albums, collections, date, users } from './catalog.mjs';
+import { albums, collections, date, users, okComputer, okComputerTracks } from './catalog.mjs';
 
 const slug = name => name.toLowerCase().normalize('NFD').replace(/\p{Diacritic}/gu, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const matches = (text, query) => text.toLowerCase().includes(query);
@@ -8,6 +8,33 @@ export function createCatalog() {
   const profiles = structuredClone(users);
   const crates = new Map();
   let nextId = 1;
+  const corrections = new Map();
+
+  function geography(artist, editable) {
+    const manual = corrections.get(artist.id);
+    return {
+      artistId: artist.id, name: artist.name, editable,
+      mbid: manual ? manual.mbid : artist.mbid ?? null,
+      countryCode: manual ? manual.countryCode : artist.countryCode ?? null,
+      status: manual ? 'manual' : artist.mbid ? 'matched' : 'not_found',
+      source: manual ? 'manual' : artist.mbid ? 'spotify_url:country' : null
+    };
+  }
+
+  function filterAlbums(items, query) {
+    const filter = /^(?:country:((?:unknown|[a-z]{2})(?:,(?:unknown|[a-z]{2}))*)(?:\s+|$))?(?:decade:([0-9]{3}0(?:,[0-9]{3}0)*)(?:\s+|$))?(.*)$/.exec(query);
+    const countries = filter?.[1]?.toUpperCase().split(',') ?? [];
+    const decades = filter?.[2]?.split(',').map(Number) ?? [];
+    const term = filter?.[3] ?? query;
+    return items.filter(album => {
+      const year = album.releaseDate.slice(0, 4);
+      if (!albumMatches(album, term) && year !== term) return false;
+      if (decades.length && !decades.includes(Math.floor(Number(year) / 10) * 10)) return false;
+      if (!countries.length) return true;
+      const known = album.artists.map(artist => geography(artist, false).countryCode).filter(Boolean);
+      return known.length ? known.some(code => countries.includes(code)) : countries.includes('UNKNOWN');
+    });
+  }
 
   function addCrate(name, description = '', ids = [], owner = 0) {
     const id = nextId++;
@@ -48,6 +75,33 @@ export function createCatalog() {
       const library = { id: 1, state: 'UPDATED', createdAt: date, updatedAt: date };
 
       switch (resource) {
+        case 'artist-geography': {
+          if (method === 'POST' && id === 'refresh') {
+            const crate = body.crateId == null ? undefined : crates.get(Number(body.crateId));
+            const album = albums[Number(body.albumId) - 1];
+            if (!album || (body.crateId != null && !crate?.ids.includes(album.id))) return undefined;
+            return { queued: 0 };
+          }
+          if (!id && method === 'GET') {
+            const crateId = params.get('crateId');
+            const crate = crateId ? crates.get(Number(crateId)) : undefined;
+            if (crateId && !crate) return undefined;
+            const scope = crate ? crate.ids.map(key => albums[key - 1]) : albums;
+            const artists = new Map(scope.flatMap(album => album.artists.map(artist => [artist.id, artist])));
+            return [...artists.values()].map(artist => geography(artist, !crate || crate.owner === 0));
+          }
+          const artist = albums.flatMap(album => album.artists).find(item => item.id === Number(id));
+          if (!artist) return undefined;
+          if (method === 'PUT') {
+            corrections.set(artist.id, { mbid: body.mbid, countryCode: body.countryCode });
+            return null;
+          }
+          if (method === 'DELETE') {
+            corrections.delete(artist.id);
+            return null;
+          }
+          return undefined;
+        }
         case 'user': {
           if (id === 'current') return profiles[0];
           if (id === 'profile' && method === 'PUT') return Object.assign(profiles[0], body);
@@ -61,12 +115,30 @@ export function createCatalog() {
           }
           return profile;
         }
+        case 'album': {
+          const album = albums.find(item => item.spotifyId === id);
+          if (!album || subresource !== 'details') return undefined;
+          const artists = album.artists.map(artist => artist.name);
+          return {
+            name: album.name, artists, releaseDate: album.releaseDate, albumType: 'album',
+            tracks: album === okComputer ? okComputerTracks : ['Abertura', album.name, 'Última luz'].map((name, index) => ({
+              id: null, name, artists, discNumber: 1, trackNumber: index + 1,
+              durationMs: 180000 + index * 17000, explicit: false
+            }))
+          };
+        }
         case 'library': {
           if (id === 'sync') return null;
           if (id !== 'albums') return library;
           const hasFilter = params.get('filters')?.includes('EXCLUDE_CRATED');
           const assigned = new Set([...crates.values()].filter(crate => crate.owner === 0).flatMap(crate => crate.ids));
-          return page(albums.filter(album => albumMatches(album, query) && (!hasFilter || !assigned.has(album.id))));
+          const visible = [okComputer, ...albums.filter(album => album !== okComputer)]
+            .filter(album => !hasFilter || !assigned.has(album.id));
+          const items = filterAlbums(visible, query);
+          const [property, direction] = (params.get('sort') ?? '').split(',');
+          sortDemoAlbums(items, property, direction);
+          if (property === 'createdAt' && direction === 'asc') items.reverse();
+          return page(items);
         }
         case 'crate': {
           if (id === 'public') return cratePage(publicCrates);
@@ -84,18 +156,9 @@ export function createCatalog() {
             return null;
           }
           if (subresource === 'albums' && method === 'GET') {
-            const items = crate.ids.map(album => albums[album - 1]).filter(album => albumMatches(album, query));
+            const items = filterAlbums(crate.ids.map(album => albums[album - 1]), query);
             const [sort, direction] = (params.get('sort') ?? '').split(',');
-            const sortFields = new Map(Object.entries({
-              'album.name': album => album.name,
-              artistName: album => album.artists[0].name,
-              'album.releaseDate': album => album.releaseDate
-            }));
-            const sortValue = sortFields.get(sort);
-            if (sortValue) {
-              const order = direction === 'desc' ? -1 : 1;
-              items.sort((a, b) => order * sortValue(a).localeCompare(sortValue(b)));
-            }
+            sortDemoAlbums(items, sort, direction);
             return page(items.map(album => ({ id: album.id, album, createdAt: date })));
           }
           if (subresource === 'albums' && method === 'POST') {
@@ -143,6 +206,17 @@ export function createCatalog() {
       }
     }
   };
+}
+
+function sortDemoAlbums(items, property, direction) {
+  const sortValue = {
+    'album.name': album => album.name,
+    artistName: album => album.artists[0].name,
+    'album.releaseDate': album => album.releaseDate
+  };
+  if (!Object.hasOwn(sortValue, property)) return;
+  const order = direction === 'desc' ? -1 : 1;
+  items.sort((a, b) => order * sortValue[property](a).localeCompare(sortValue[property](b)));
 }
 
 function paginate(items, params) {

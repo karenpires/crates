@@ -29,6 +29,8 @@ public interface Spotify {
 
     Album getAlbum(Context context, String id);
 
+    page.crates.spotify.client.api.Page<Track> getAlbumTracks(Context context, String id, int offset);
+
     Artist getArtist(Context context, String id);
 
     User getCurrentUser(Context context);

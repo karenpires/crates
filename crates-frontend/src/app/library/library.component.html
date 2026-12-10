@@ -14,22 +14,33 @@
   <crates-view-layout class="grid-aligned-header"
     title="LIBRARY"
     [showSearch]="true"
-    searchPlaceholder="Search albums..."
+    searchPlaceholder="Filtrar por álbum, artista ou ano…"
     [showListToggle]="true"
+    [showSort]="true"
+    [sort]="albumSort"
     [listType]="libraryListType"
     [showSyncButton]="true"
     [syncDisabled]="library.state === LibraryState.Importing || library.state === LibraryState.Updating"
     [syncLoading]="library.state === LibraryState.Importing || library.state === LibraryState.Updating"
     [showFilters]="true"
-    [showAutoCategorize]="true"
+    [headerActions]="libraryActions"
     [hideCrated]="hideCrated"
     hideCratedLabel="Hide albums already in crates"
     (search)="handleSearch($event)"
+    (sortChange)="changeSort($event)"
     (listTypeToggle)="toggleLibraryListType($event)"
     (sync)="syncLibrary()"
-    (filterChange)="onFilterChange($event)"
-    (autoCategorize)="openAutoCategorizeModal()">
+    (filterChange)="onFilterChange($event)">
     
+    <crates-album-filters *ngIf="filtersOpen"
+      [filters]="albumFilters" [geography]="geography" [geographyAvailable]="geographyAvailable"
+      (filtersChange)="changeAlbumFilters($event)">
+    </crates-album-filters>
+
+    <crates-artist-geography
+      (metadata)="updateGeography($event)">
+    </crates-artist-geography>
+
     <crates-list-content
       [items]="albums$ | async"
       [listType]="libraryListType"
@@ -38,7 +49,10 @@
       [gridItemTemplate]="albumGridItem"
       [listItemTemplate]="albumListItem"
       [showLoadMore]="true"
-      (itemClick)="toggledSelected($event)"
+      [showEmptyState]="!!search || !!albumFilters.countries.length || !!albumFilters.decades.length"
+      emptyStateTitle="Nenhum álbum encontrado"
+      emptyStateMessage="Experimente outro nome, artista ou ano."
+      (itemClick)="onAlbumClick($event)"
       (loadMore)="loadMore()">
     </crates-list-content>
     
@@ -46,7 +60,7 @@
 </div>
 
 <!-- Selection Footer -->
-<footer class="selection-footer" *ngIf="albumsSelected$ | async">
+<footer class="selection-footer" *ngIf="editing && (albumsSelected$ | async)">
   <div class="selection-actions">
     <button class="btn btn-primary mx-3"
             (click)="addAlbumsToCrate()">
@@ -63,8 +77,13 @@
 <ng-template #albumGridItem let-album>
   <div class="album-card-container m-2">
     <div class="card artwork-card album-card"
-         [ngClass]="{ 'selected': album.selected }"
-         (click)="toggledSelected(album)">
+         [ngClass]="{ 'selected': editing && album.selected }"
+         role="button"
+         tabindex="0"
+         [attr.aria-pressed]="editing ? !!album.selected : null"
+         (keydown.enter)="onAlbumClick(album)"
+         (keydown.space)="$event.preventDefault(); onAlbumClick(album)"
+         (click)="onAlbumClick(album)">
       <div class="album-image-container">
         <img class="album-image" [src]="getAlbumImageUrl(album)" alt="{{ album.name }} artwork" *ngIf="getAlbumImageUrl(album)"/>
         <div class="album-placeholder" *ngIf="!getAlbumImageUrl(album)">
@@ -74,7 +93,12 @@
       </div>
       <div class="card-body px-0 py-2">
         <h6 class="card-title text-white mb-1 fw-bold album-title">{{ album.name }}</h6>
-        <p class="card-text text-white-50 small mb-0">{{ getArtistNames(album) }}</p>
+        <p class="card-text text-white-50 small mb-0">
+          {{ getArtistNames(album) }}<ng-container *ngIf="album.releaseDate"> · {{ album.releaseDate | date:'yyyy' }}</ng-container>
+        </p>
+        <div class="small text-muted" *ngIf="album.artists | artistCountries:geography as countries">
+          {{ countries }}
+        </div>
       </div>
     </div>
   </div>
@@ -83,7 +107,12 @@
 <!-- List Item Template -->
 <ng-template #albumListItem let-album>
   <div class="list-album-row"
-       [ngClass]="{ 'selected': album.selected }">
+       role="button"
+       tabindex="0"
+       [attr.aria-pressed]="editing ? !!album.selected : null"
+       (keydown.enter)="onAlbumClick(album)"
+       (keydown.space)="$event.preventDefault(); onAlbumClick(album)"
+       [ngClass]="{ 'selected': editing && album.selected }">
     <div class="flex-shrink-0">
       <img class="list-album-image"
            [src]="getAlbumImageUrl(album)"
@@ -95,10 +124,29 @@
     </div>
     <div class="flex-grow-1">
       <h6 class="list-album-title">{{ album.name }}</h6>
-      <p class="list-album-artist">{{ getArtistNames(album) }}</p>
+      <p class="list-album-artist">
+        {{ getArtistNames(album) }}<ng-container *ngIf="album.releaseDate"> · {{ album.releaseDate | date:'yyyy' }}</ng-container>
+        <ng-container *ngIf="album.artists | artistCountries:geography as countries"> · {{ countries }}</ng-container>
+      </p>
     </div>
     <div class="flex-shrink-0">
       <i class="bi-music-note-beamed text-primary opacity-75"></i>
     </div>
   </div>
+</ng-template>
+<ng-template #libraryActions>
+  <button type="button"
+          class="btn btn-outline-primary btn-sm"
+          [class.active]="editing"
+          [attr.aria-pressed]="editing"
+          aria-label="Edição" title="Edição"
+          (click)="toggleEditing()">
+    <i class="bi bi-wrench" aria-hidden="true"></i>
+  </button>
+  <button type="button" class="btn btn-outline-primary btn-sm"
+          [class.active]="filtersOpen || albumFilters.countries.length || albumFilters.decades.length"
+          [attr.aria-expanded]="filtersOpen" aria-label="Filtrar álbuns" title="Filtrar álbuns"
+          (click)="filtersOpen = !filtersOpen">
+    <i class="bi bi-funnel" aria-hidden="true"></i>
+  </button>
 </ng-template>

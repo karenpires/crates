@@ -89,6 +89,11 @@ public class SpotifyImpl implements Spotify {
     }
 
     @Override
+    public page.crates.spotify.client.api.Page<Track> getAlbumTracks(Context context, String id, int offset) {
+        return executeWithRetry(ctx -> getClient(ctx).getAlbumTracks(id, offset), context);
+    }
+
+    @Override
     public Artist getArtist(Context context, String id) {
         return executeWithRetry((ctx) -> getClient(context).getArtist(id), context);
     }

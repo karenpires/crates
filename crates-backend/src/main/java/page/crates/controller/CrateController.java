@@ -23,6 +23,8 @@ import page.crates.controller.api.mapper.CrateMapper;
 import page.crates.security.SpotifyAuthorization;
 import page.crates.service.CrateDecorator;
 import page.crates.service.CrateService;
+import page.crates.service.CurrentUserService;
+import page.crates.service.GeographyAlbums;
 
 @RestController
 @RequestMapping("/v1/crate")
@@ -36,6 +38,10 @@ public class CrateController implements CrateApi {
     private CrateAlbumMapper crateAlbumMapper;
     @Resource
     private CrateDecorator crateDecorator;
+    @Resource
+    private GeographyAlbums geographyAlbums;
+    @Resource
+    private CurrentUserService currentUserService;
 
     @Override
     @PostMapping("/{crateId}/album")
@@ -77,6 +83,12 @@ public class CrateController implements CrateApi {
     public Page<CrateAlbum> getAlbums(final @PathVariable Long crateId,
                                       final @RequestParam(value = "search", required = false) String search,
                                       final Pageable pageable) {
+        final var geography = GeographyAlbums.parse(search);
+        if (geography != null) {
+            crateService.getCrate(crateId);
+            return geographyAlbums.crate(crateId, currentUserService.getCurrentUser().getId(), geography, pageable)
+                    .map(crateAlbumMapper::map);
+        }
         if (StringUtils.isNotBlank(search)) {
             return crateService.searchAlbums(crateId, search, pageable)
                     .map(crateAlbumMapper::map);

@@ -23,12 +23,13 @@ public interface LibraryAlbumRepository extends JpaRepository<LibraryAlbum, Long
     @Query(value = "SELECT l.* " +
                    "FROM library_album l " +
                    "JOIN album a on l.album_id = a.id " +
-                   "JOIN album_to_artist ata on a.id = ata.album_id " +
-                   "JOIN artist a2 on ata.artist_id = a2.id " +
                    "WHERE l.state = 'ACTIVE' " +
                    "  AND l.spotify_user_id = :spotifyUserId " +
-                   "  AND (a.name ILIKE CONCAT('%', :search, '%')" +
-                   "    OR a2.name ILIKE CONCAT('%', :search, '%'))", nativeQuery = true)
+                   "  AND (a.name ILIKE CONCAT('%', :search, '%') " +
+                   "    OR TO_CHAR(a.release_date, 'YYYY') = :search " +
+                   "    OR EXISTS (SELECT 1 FROM album_to_artist ata JOIN artist ar ON ar.id = ata.artist_id " +
+                   "      WHERE ata.album_id = a.id AND ar.name ILIKE CONCAT('%', :search, '%'))) " +
+                   "ORDER BY l.added_at DESC", nativeQuery = true)
     Page<LibraryAlbum> findActiveBySpotifyUserAndSearchTerm(Long spotifyUserId, String search, Pageable pageable);
 
     @Query(value = "SELECT * " +
@@ -46,8 +47,6 @@ public interface LibraryAlbumRepository extends JpaRepository<LibraryAlbum, Long
     @Query(value = "SELECT l.* " +
                    "FROM library_album l " +
                    "JOIN album a on l.album_id = a.id " +
-                   "JOIN album_to_artist ata on a.id = ata.album_id " +
-                   "JOIN artist a2 on ata.artist_id = a2.id " +
                    "WHERE l.state = 'ACTIVE' " +
                    "  AND l.spotify_user_id = :spotifyUserId " +
                    "  AND NOT EXISTS (SELECT * " +
@@ -56,7 +55,9 @@ public interface LibraryAlbumRepository extends JpaRepository<LibraryAlbum, Long
                    "    WHERE ca.album_id = l.album_id " +
                    "      AND cr.state = 'ACTIVE') " +
                    "  AND (a.name ILIKE CONCAT('%', :search, '%') " +
-                   "    OR a2.name ILIKE CONCAT('%', :search, '%')) " +
+                   "    OR TO_CHAR(a.release_date, 'YYYY') = :search " +
+                   "    OR EXISTS (SELECT 1 FROM album_to_artist ata JOIN artist ar ON ar.id = ata.artist_id " +
+                   "      WHERE ata.album_id = a.id AND ar.name ILIKE CONCAT('%', :search, '%'))) " +
                    "ORDER BY l.added_at DESC", nativeQuery = true)
     Page<LibraryAlbum> findActiveUncratedBySpotifyUserAndSearchTerm(Long spotifyUserId, String search, Pageable pageable);
 

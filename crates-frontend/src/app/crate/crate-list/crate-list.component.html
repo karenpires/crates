@@ -11,22 +11,6 @@
         <p class="mb-4"><strong>Crates</strong> allows you to organize your albums into custom categories, making it easier to
           rediscover and enjoy your music.</p>
 
-        <!-- Magic Button for Auto-Categorization - Primary CTA -->
-        <div class="magic-button-container mb-3">
-          <button class="btn btn-lg btn-primary magic-button"
-                  (click)="openAutoCategorizeModal()">
-            <i class="bi bi-stars me-2"></i>
-            Organize for Me
-          </button>
-          <p class="text-muted mt-2 small">
-            Let Crates intelligently organize your albums into themed collections
-          </p>
-        </div>
-
-        <div class="divider my-4">
-          <span class="divider-text">OR</span>
-        </div>
-
         <!-- Manual Organization Option -->
         <div class="manual-option">
           <h5 class="mb-3">Organize Manually</h5>
@@ -62,11 +46,9 @@
       [showSearch]="true"
       searchPlaceholder="What you feelin?"
       [showListToggle]="true"
-      [showAutoCategorize]="true"
       [listType]="cratesListType"
       (search)="handleSearch($event)"
-      (listTypeToggle)="toggleCratesListType($event)"
-      (autoCategorize)="openAutoCategorizeModal()">
+      (listTypeToggle)="toggleCratesListType($event)">
     </crates-view-header>
   </div>
 

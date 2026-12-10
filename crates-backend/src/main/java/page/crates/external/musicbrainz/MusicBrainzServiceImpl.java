@@ -22,6 +22,9 @@ public class MusicBrainzServiceImpl implements MusicBrainzService {
     @Resource
     private MusicBrainzClient musicBrainzClient;
 
+    @Resource
+    private MusicBrainzGateway gateway;
+
     @Value("${external.musicbrainz.user-agent:Crates/1.0 (https://crates.music)}")
     private String userAgent;
 
@@ -44,11 +47,7 @@ public class MusicBrainzServiceImpl implements MusicBrainzService {
                     escapeQuery(artistName),
                     escapeQuery(album.getName()));
 
-            MusicBrainzReleaseGroup result = musicBrainzClient.searchReleaseGroups(
-                    query,
-                    "json",
-                    userAgent
-            );
+            MusicBrainzReleaseGroup result = gateway.paced(() -> musicBrainzClient.searchReleaseGroups(query, "json", userAgent), false);
 
             if (result == null || CollectionUtils.isEmpty(result.getReleaseGroups())) {
                 log.debug("No release groups found for album: {} by {}", album.getName(), artistName);
@@ -80,11 +79,7 @@ public class MusicBrainzServiceImpl implements MusicBrainzService {
         try {
             String query = String.format("artist:\"%s\"", escapeQuery(artist.getName()));
 
-            MusicBrainzArtist result = musicBrainzClient.searchArtists(
-                    query,
-                    "json",
-                    userAgent
-            );
+            MusicBrainzArtist result = gateway.paced(() -> musicBrainzClient.searchArtists(query, "json", userAgent), false);
 
             if (result == null || CollectionUtils.isEmpty(result.getArtists())) {
                 log.debug("No artists found for: {}", artist.getName());

@@ -151,7 +151,7 @@ const ALBUM_SORT_COLUMNS: Record<string, string> = {
 export async function crateAlbums(
   db: D1Database,
   crateId: number,
-  opts: PageOpts,
+  opts: PageOpts & { decades?: number[] },
 ): Promise<{ albums: CrateAlbumDto[]; total: number }> {
   const binds: unknown[] = [crateId];
   let where = 'ca.crate_id = ?';
@@ -160,6 +160,12 @@ export async function crateAlbums(
       SELECT 1 FROM album_to_artist sata JOIN artist sar ON sar.id = sata.artist_id
        WHERE sata.album_id = a.id AND LOWER(sar.name) LIKE ?))`;
     binds.push(like(opts.search), like(opts.search));
+  }
+
+  if (opts.decades?.length) {
+    where += ` AND (CAST(strftime('%Y', a.release_date / 1000, 'unixepoch') AS INTEGER) / 10 * 10)
+                   IN (${opts.decades.map(() => '?').join(', ')})`;
+    binds.push(...opts.decades);
   }
 
   const artistSort = opts.sort?.prop === 'artistName';

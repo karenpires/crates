@@ -7,7 +7,7 @@ import { currentUser, requireAuth, type AuthVars } from '../lib/auth';
 import { findOrCreateAlbumBySpotifyId } from '../lib/catalog';
 import { crateDto, type CrateDto } from '../lib/dto';
 import { uniqueCrateHandle } from '../lib/handle';
-import { echoedSort, pageParams, springPage } from '../lib/page';
+import { echoedSort, pageParams, releaseDecadeFilter, springPage } from '../lib/page';
 import { crateAlbums } from '../lib/public-queries';
 import { activeCratesByUser, findCrateRowById } from '../lib/user-queries';
 
@@ -105,8 +105,8 @@ crateRoutes.get('/:id/albums', async (c) => {
   if (!crate) return notFound(c);
   if (!hasAccess(crate, currentUser(c).id)) return unauthorized(c);
   const { page, size, sort } = pageParams(c.req.query());
-  const search = c.req.query('search')?.trim() || undefined;
-  const { albums, total } = await crateAlbums(c.env.DB, crate.id, { page, size, sort, search });
+  const { search, decades } = releaseDecadeFilter(c.req.query('search'));
+  const { albums, total } = await crateAlbums(c.env.DB, crate.id, { page, size, sort, search, decades });
   return c.json(springPage(albums, page, size, total, echoedSort(sort)));
 });
 

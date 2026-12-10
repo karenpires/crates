@@ -1,4 +1,5 @@
 import { Component, Input, Output, EventEmitter, TemplateRef } from '@angular/core';
+import { AlbumSort, DEFAULT_ALBUM_SORT } from '../../model/album-sort.model';
 import { ListType } from '../../model/list-type.model';
 
 @Component({
@@ -11,6 +12,8 @@ export class ViewLayoutComponent {
   @Input() title: string = '';
   @Input() showSearch: boolean = true;
   @Input() searchPlaceholder: string = 'Search...';
+  @Input() showSort = false;
+  @Input() sort: AlbumSort = DEFAULT_ALBUM_SORT;
   @Input() showListToggle: boolean = true;
   @Input() listType: ListType = ListType.Grid;
   @Input() showSyncButton: boolean = false;
@@ -22,15 +25,15 @@ export class ViewLayoutComponent {
   // Filter inputs
   @Input() hideCrated: boolean = false;
   @Input() hideCratedLabel: string = 'Hide albums already in crates';
-  @Input() showAutoCategorize: boolean = false;
+  @Input() headerActions?: TemplateRef<unknown>;
 
   // Events
   @Output() search = new EventEmitter<string>();
+  @Output() sortChange = new EventEmitter<AlbumSort>();
   @Output() listTypeToggle = new EventEmitter<ListType>();
   @Output() sync = new EventEmitter<void>();
   @Output() settingsClick = new EventEmitter<void>();
   @Output() filterChange = new EventEmitter<boolean>();
-  @Output() autoCategorize = new EventEmitter<void>();
 
   // Expose ListType enum to template
   ListType = ListType;
@@ -55,7 +58,4 @@ export class ViewLayoutComponent {
     this.filterChange.emit(checked);
   }
 
-  onAutoCategorize(): void {
-    this.autoCategorize.emit();
-  }
 }

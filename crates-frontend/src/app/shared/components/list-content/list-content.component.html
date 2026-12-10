@@ -14,7 +14,7 @@
   </div>
 
   <!-- Content Container -->
-  <div class="row p-0" [class.gx-0]="listType === ListType.Grid" *ngIf="items && items.length > 0">
+  <div class="row gx-0" *ngIf="items && items.length > 0">
     
     <!-- Grid View -->
     <ng-container *ngIf="listType === ListType.Grid">
@@ -48,7 +48,7 @@
     
     <!-- List View -->
     <ng-container *ngIf="listType === ListType.List">
-      <div class="col-12 p-md-0">
+      <div class="col-12 px-2">
         <div class="container-fluid p-0">
           <div class="list-item-row"
                *ngFor="let item of items; trackBy: trackByFn"

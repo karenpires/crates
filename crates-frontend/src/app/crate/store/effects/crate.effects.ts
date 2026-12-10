@@ -9,7 +9,7 @@ import {
   reloadCrates,
   reloadCratesResult
 } from '../actions/load-crates.actions';
-import { catchError, exhaustMap, filter, map, of } from 'rxjs';
+import { catchError, exhaustMap, filter, map, of, switchMap } from 'rxjs';
 import { ApiError } from '../../../shared/model/api-error.model';
 import {
   addAlbumsToCrate,
@@ -159,48 +159,16 @@ export class CrateEffects {
 
   loadCrateAlbums$ = createEffect(() =>
     this.actions$.pipe(
-      ofType(loadCrateAlbums),
-      exhaustMap(action =>
-        this.crateService.getCrateAlbums(action.crate, action.pageable, undefined, action.sort).pipe(
-          map(crateAlbums => loadCrateAlbumsResult({
-              response: {
-                data: crateAlbums,
-                success: true,
-              }
-            }),
-            catchError(error => {
-              console.error(loadCrateAlbums.type, error.error);
-              return of(loadCrateAlbumsResult({
-                response: {
-                  success: false,
-                  error: Object.assign(new ApiError(), error.error),
-                }
-              }))
-            }))
-        ))
-    ));
-
-  reloadCrateAlbums$ = createEffect(() =>
-    this.actions$.pipe(
-      ofType(reloadCrateAlbums),
-      exhaustMap(action =>
-        this.crateService.getCrateAlbums(action.crate, action.pageable, action.search, action.sort).pipe(
-          map(crateAlbums => reloadCrateAlbumsResult({
-              response: {
-                data: crateAlbums,
-                success: true,
-              }
-            }),
-            catchError(error => {
-              console.error(reloadCrateAlbums.type, error.error);
-              return of(reloadCrateAlbumsResult({
-                response: {
-                  success: false,
-                  error: Object.assign(new ApiError(), error.error),
-                }
-              }))
-            }))
-        ))
+      ofType(loadCrateAlbums, reloadCrateAlbums),
+      switchMap(action => {
+        const result = action.type === reloadCrateAlbums.type ? reloadCrateAlbumsResult : loadCrateAlbumsResult;
+        return this.crateService.getCrateAlbums(action.crate, action.pageable, action.search, action.sort).pipe(
+          map(data => result({ response: { data, success: true } })),
+          catchError(error => of(result({
+            response: { success: false, error: Object.assign(new ApiError(), error.error) }
+          })))
+        );
+      })
     ));
 
   updateCrate$ = createEffect(() =>

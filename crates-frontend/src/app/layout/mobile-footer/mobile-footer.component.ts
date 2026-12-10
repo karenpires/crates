@@ -41,8 +41,5 @@ export class MobileFooterComponent implements OnDestroy {
     this.navigationService.navigateToTab(tab);
   }
 
-  onDiscoverTabClick(): void {
-    this.navigationService.handleDiscoverNavigation('/discover');
-  }
 
 }
