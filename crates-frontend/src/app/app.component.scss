@@ -39,6 +39,7 @@
 /* Main Content Container - Constrains content width on desktop */
 .main-content-container {
   width: 100%;
+  zoom: 1.5;
   
   @media (min-width: 768px) {
     max-width: 800px;

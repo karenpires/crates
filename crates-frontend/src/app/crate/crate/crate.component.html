@@ -47,23 +47,21 @@
 <!-- Grid Item Template -->
 <ng-template #albumGridItem let-album>
   <div class="album-card-container m-2" (click)="openAlbum(album)">
-    <div class="card album-card disable-select">
+    <div class="card artwork-card album-card disable-select">
       <div class="album-image-container">
         <img class="album-image" [src]="getAlbumImageUrl(album)" alt="{{ album.name }} artwork" *ngIf="getAlbumImageUrl(album)"/>
         <div class="album-placeholder" *ngIf="!getAlbumImageUrl(album)">
           <i class="bi-music-note-beamed"></i>
         </div>
-        <div class="card-img-overlay d-flex align-items-end p-0">
-          <div class="close-button"
-               *ngIf="isCurrentUserCrate()"
-               (click)="removeAlbum($event, album)">
-            <i class="bi-x-lg"></i>
-          </div>
-          <div class="w-100 album-gradient p-3">
-            <h6 class="card-title text-white mb-1 fw-bold album-title">{{ album.name }}</h6>
-            <p class="card-text text-white-50 small mb-0">{{ getArtistNames(album) }}</p>
-          </div>
+        <div class="close-button"
+             *ngIf="isCurrentUserCrate()"
+             (click)="removeAlbum($event, album)">
+          <i class="bi-x-lg"></i>
         </div>
+      </div>
+      <div class="card-body px-0 py-2">
+        <h6 class="card-title text-white mb-1 fw-bold album-title">{{ album.name }}</h6>
+        <p class="card-text text-white-50 small mb-0">{{ getArtistNames(album) }}</p>
       </div>
     </div>
   </div>

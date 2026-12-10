@@ -12,7 +12,7 @@
 }
 
 .card-title a:hover {
-  color: var(--bs-primary);
+  color: var(--text-white);
 }
 
 .rounded-circle {
@@ -25,33 +25,27 @@
   opacity: 1 !important;
   
   &.active {
-    color: var(--bs-primary) !important;
+    color: var(--text-white) !important;
   }
 }
 
 // Crate-specific styling for templates (copied from crate-list component)
 .crate-card {
-  background: var(--bg-card) !important;
-  border: 1px solid var(--border-subtle) !important;
-  border-radius: var(--radius-lg) !important;
   transition: var(--transition);
   overflow: hidden;
-  box-shadow: var(--shadow-sm);
+
   cursor: pointer;
 }
 
 .crate-card:hover {
   transform: translateY(-4px) scale(1.02);
-  box-shadow: var(--shadow-primary);
-  border-color: rgba(29, 185, 84, 0.3) !important;
-  background: var(--bg-card-hover) !important;
 }
 
 .crate-image-container {
   position: relative;
   aspect-ratio: 1;
   overflow: hidden;
-  border-radius: var(--radius-md) var(--radius-md) 0 0;
+  border-radius: var(--artwork-radius);
 }
 
 .crate-image {
@@ -67,16 +61,12 @@
   filter: brightness(1);
 }
 
-.album-gradient {
-  background: linear-gradient(to top, rgba(0,0,0,0.8) 0%, rgba(0,0,0,0.4) 50%, transparent 100%);
-}
-
 .crate-card-container {
   cursor: pointer;
 }
 
 .crate-name {
-  color: var(--primary) !important;
+  color: var(--text-white) !important;
   font-weight: 600;
   letter-spacing: -0.01em;
   font-size: 0.95rem;
@@ -106,7 +96,7 @@
   height: 48px;
   margin-right: 12px;
   object-fit: cover;
-  border-radius: var(--radius-sm);
+  border-radius: var(--artwork-radius);
   transition: var(--transition);
 }
 
@@ -117,7 +107,7 @@
 .list-crate-title {
   font-weight: 600;
   margin-bottom: 1px;
-  color: var(--primary) !important;
+  color: var(--text-white) !important;
   letter-spacing: -0.01em;
   font-size: 0.875rem;
   line-height: 1.2;
@@ -148,7 +138,7 @@
 .collection-plus-btn {
   visibility: hidden;
   opacity: 0;
-  color: var(--primary);
+  color: var(--text-white);
   background: rgba(0, 0, 0, 0.8);
   border: none;
   border-radius: 50%;
