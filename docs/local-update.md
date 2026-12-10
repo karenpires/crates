@@ -28,8 +28,14 @@ Use Java 17 no build do backend. Para uma instalação que roda o Angular com `y
 ## Subir os serviços e verificar
 
 1. Mantenha o PostgreSQL existente. Substitua ou reconstrua somente o backend com o mesmo perfil, URL do banco, variáveis, volumes de configuração e portas da instalação. Suba o backend antes de substituir o frontend.
-2. O Flyway aplica `V00_0_18__artist_geography.sql` na inicialização do Spring quando habilitado. A migração acrescenta três tabelas para metadados de artista, correções e controle de requisições ao MusicBrainz. Preserve o histórico do Flyway. Em ambientes que executam migrações por um processo separado, aplique a versão 18 por esse processo antes de iniciar o backend atualizado.
+2. O Flyway aplica as migrações pendentes na inicialização do Spring quando habilitado. A versão 18 acrescenta as tabelas do MusicBrainz. A versão 19 (`V00_0_19__personal_album_notes.sql`) acrescenta a tabela de notas pessoais e seu índice, preservando os dados e as tabelas anteriores. Preserve o histórico do Flyway. Em ambientes com migração separada, aplique as versões pendentes até a 19 antes de iniciar o backend atualizado.
 3. Após confirmar a migração nos logs, atualize o frontend e verifique o login do Spotify, a Library e um crate existente. Os países aparecem conforme o enriquecimento em segundo plano conclui as consultas. O popup do álbum permite solicitar a atualização dos artistas daquele álbum.
 4. Opcionalmente, configure `MUSICBRAINZ_USER_AGENT` com o nome, versão e um contato da instalação. Use `EXTERNAL_MUSICBRAINZ_GEOGRAPHY_ENABLED=false` para pausar o enriquecimento em segundo plano.
 
-A demo iniciada com `yarn demo` usa uma API simulada separada. As notas ficam no navegador, por conta e álbum. Preserve a origem do frontend e o perfil do navegador para manter acesso a elas. A implantação Cloudflare Worker/D1 oferece o detalhe de álbuns e os filtros por década, mas o enriquecimento por país e a migração Flyway descritos aqui pertencem à implantação Spring/PostgreSQL.
+## Notas pessoais dos álbuns
+
+No backend Spring/PostgreSQL, as notas são privadas e vinculadas à conta autenticada e ao álbum. O editor salva após uma pausa na digitação e mostra o estado do salvamento. O botão **Salvar nota** e o fechamento do editor enviam alterações pendentes antes de fechar. **Excluir nota** apaga o texto no servidor. Um registro sem conteúdo impede que uma cópia antiga de outro navegador restaure uma nota excluída.
+
+Para importar notas locais, abra **Notas** no álbum usando a mesma conta, o mesmo perfil do navegador e a mesma origem do frontend usados para escrever a nota antiga. A importação acontece ao consultar o álbum, sem substituir a versão do servidor. Se a cópia local for diferente, o editor mostra o texto antigo para consulta e cópia. A versão local só é removida depois que o servidor confirma aquele mesmo texto. Faça essa verificação nos dispositivos em que você escreveu notas.
+
+A demo iniciada com `yarn demo` guarda notas simuladas na sessão do servidor da demo. O recurso de notas no banco e o enriquecimento por país pertencem à implantação Spring/PostgreSQL. O Cloudflare Worker/D1 ainda não oferece esses endpoints.

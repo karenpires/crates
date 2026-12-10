@@ -9,6 +9,7 @@ export function createCatalog() {
   const crates = new Map();
   let nextId = 1;
   const corrections = new Map();
+  const notes = new Map();
 
   function geography(artist, editable) {
     const manual = corrections.get(artist.id);
@@ -117,7 +118,25 @@ export function createCatalog() {
         }
         case 'album': {
           const album = albums.find(item => item.spotifyId === id);
-          if (!album || subresource !== 'details') return undefined;
+          if (!album) return undefined;
+          if (subresource === 'note') {
+            if (method === 'GET') return { text: notes.get(id) ?? null };
+            if (method === 'DELETE') {
+              notes.set(id, null);
+              return null;
+            }
+            if (method === 'PUT') {
+              notes.set(id, body.text);
+              return { text: notes.get(id) };
+            }
+            if (method === 'POST' && albumId === 'import') {
+              const imported = !notes.has(id);
+              if (imported) notes.set(id, body.text);
+              return { text: notes.get(id), imported };
+            }
+            return undefined;
+          }
+          if (subresource !== 'details') return undefined;
           const artists = album.artists.map(artist => artist.name);
           return {
             name: album.name, artists, releaseDate: album.releaseDate, albumType: 'album',
